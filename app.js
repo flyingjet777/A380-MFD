@@ -64,9 +64,8 @@ const flightData = {
     depRunwayInfo: '',
     arrRunwayInfo: '',
     altnRunwayInfo: '',
-    depGate: '',           // 출발 게이트 (AeroDataBox)
+    depGate: '',           // 출발 게이트 (직접 입력)
     depTerminal: '',       // 출발 터미널
-    gateStatus: 'idle',   // 'idle' | 'loading' | 'done' | 'error'
     depMetar: null,        // { raw, flight_category, observed } — aviationweather.gov
     arrMetar: null,
     metarCacheTime: 0,     // Date.now() at last fetch — 15분 캐싱
@@ -1511,144 +1510,19 @@ function buildMetarRows(metarObj, label) {
 }
 
 // ══════════════════════════════════════════════════════════════════
-//  GATE  —  AeroDataBox via RapidAPI
+//  GATE  —  직접 입력만 (자동 조회는 오류가 많아 기장님 지정으로 제거, 2026-12-17)
+//  프록시 서버의 /gate 엔드포인트는 그대로 남아 있지만 앱에서는 더 이상 호출하지 않음
 // ══════════════════════════════════════════════════════════════════
 
-const GATE_CACHE_MS = 10 * 60 * 1000; // 10분 — 같은 편/날짜는 재조회 안 함 (쿼터 절약)
-let gateFetchInFlight = false;
-let gateCacheKey = '';
-let gateCacheTime = 0;
-
-async function fetchGate(force = false) {
-    const fltNbr = (flightData.fltNbr || '').replace(/\s+/g, '').toUpperCase(); // "AAR224"
-    const etdStr = flightData.etd || '';   // "03:40"
-    const dateStr = flightData.flightDate || '';  // "2026-05-29" (OFP 원문에서 파싱)
-
-    if (!fltNbr || !etdStr) {
-        console.warn('[GATE] fltNbr 또는 ETD 없음');
-        return;
-    }
-    // 완전한 날짜가 없으면 호출하지 않음 — 무효/틀린 날짜 조회는 쿼터만 소모
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        console.warn('[GATE] flightDate 없음/무효 — 조회 생략:', dateStr);
-        flightData.gateStatus = 'done'; // buildGateLabel이 'N/A' 표시
-        return;
-    }
-
-    const cacheKey = `${fltNbr}|${dateStr}`;
-    if (!force && gateCacheKey === cacheKey && (Date.now() - gateCacheTime) < GATE_CACHE_MS) {
-        console.log('[GATE] Cache hit — skipping fetch');
-        return;
-    }
-    if (gateFetchInFlight) {
-        console.log('[GATE] 요청 진행 중 — 중복 호출 생략');
-        return;
-    }
-    gateFetchInFlight = true;
-
-    flightData.gateStatus = 'loading';
-    flightData.depGate = '';
-    flightData.depTerminal = '';
-
-    const url = `${CKPT_PROXY_BASE}/gate?flightNumber=${encodeURIComponent(fltNbr)}&date=${encodeURIComponent(dateStr)}`;
-    console.log('[GATE] Fetching:', url);
-
-    const gateWrap = document.getElementById('gate-box-wrap');
-    if (gateWrap) gateWrap.innerHTML = buildGateBoxHTML();
-
-    try {
-        const resp = await fetch(url);
-        if (resp.status === 429) {
-            // AeroDataBox 무료 쿼터(월 300유닛) 소진 — 다음 달 1일 리셋까지 조회 불가
-            flightData.gateStatus = 'quota';
-            if (gateWrap) {
-                gateWrap.innerHTML = buildGateBoxHTML();
-                document.getElementById('dep-gate-display')?.focus();
-            }
-            console.warn('[GATE] API 쿼터 소진 (429)');
-            return;
-        }
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const data = await resp.json();
-        gateCacheKey = cacheKey;
-        gateCacheTime = Date.now();
-
-        // 응답은 배열 — ETD에 가장 가까운 편 선택
-        const flights = Array.isArray(data) ? data : [data];
-        let best = flights[0];
-        if (flights.length > 1 && etdStr) {
-            const [th, tm] = etdStr.split(':').map(Number);
-            const etdMin = th * 60 + tm;
-            best = flights.reduce((prev, cur) => {
-                const parseMin = (s) => {
-                    if (!s) return 9999;
-                    const t = s.replace(/.*T/, '').replace('Z', '').slice(0, 5);
-                    const [h, m] = t.split(':').map(Number);
-                    return (h || 0) * 60 + (m || 0);
-                };
-                const pd = Math.abs(parseMin(prev?.departure?.scheduledTime?.utc) - etdMin);
-                const cd = Math.abs(parseMin(cur?.departure?.scheduledTime?.utc)  - etdMin);
-                return cd < pd ? cur : prev;
-            });
-        }
-
-        const dep = best?.departure;
-        flightData.depGate     = dep?.gate     || dep?.terminal?.gate     || '';
-        flightData.depTerminal = dep?.terminal?.name || dep?.terminal || '';
-        flightData.gateStatus  = 'done';
-
-        console.log('[GATE] Done — Gate:', flightData.depGate, 'Terminal:', flightData.depTerminal);
-
-        // INIT 페이지가 열려 있으면 게이트 표시 즉시 갱신 (게이트 없으면 N/A → 직접입력 모드)
-        if (gateWrap) {
-            gateWrap.innerHTML = buildGateBoxHTML();
-            if (!flightData.depGate) document.getElementById('dep-gate-display')?.focus();
-        }
-
-    } catch (err) {
-        console.error('[GATE] fetch 실패:', err);
-        flightData.gateStatus = 'error';
-        if (gateWrap) {
-            gateWrap.innerHTML = buildGateBoxHTML();
-            document.getElementById('dep-gate-display')?.focus();
-        }
-    } finally {
-        gateFetchInFlight = false;
-    }
-}
-
+// CABIN BRIEFING의 GATE 칸: 직접 입력한 게이트, 없으면 '---'
 function buildGateLabel() {
-    const g = flightData.depGate;
-    const t = flightData.depTerminal;
-    const s = flightData.gateStatus;
-    if (g) return t ? `T${t}  ${g}` : `${g}`;
-    if (s === 'loading') return '...';
-    if (s === 'done') return 'N/A';
-    return 'GET'; // idle / quota / error — 아직 조회 안 함 또는 재시도 필요
+    return flightData.depGate || '---';
 }
 
-// 게이트 정보를 성공적으로 받아오지 못하면(N/A·쿼터소진·에러) 직접 입력할 수 있는
-// 입력란으로 바뀐다. OFP를 다시 IMPORT하면 depGate/gateStatus가 리셋되어 GET 버튼으로 돌아온다.
 function buildGateBoxHTML() {
-    const g = flightData.depGate;
-    const s = flightData.gateStatus;
-
-    if (g) {
-        return `<button id="dep-gate-display" class="fms-btn-grey gate-num-btn"
-                        onclick="fetchGate(true);" title="탭하면 게이트 재조회"
-                        style="border-color: var(--text-green); color: var(--text-green);
-                               font-family:'Share Tech Mono',monospace;">${buildGateLabel()}</button>`;
-    }
-    if (s === 'idle' || s === 'loading') {
-        return `<button id="dep-gate-display" class="fms-btn-grey gate-num-btn"
-                        onclick="fetchGate(true);" title="탭하면 게이트 조회"
-                        style="border-color: var(--text-green); color: var(--text-green); border-width: 2.5px;
-                               box-shadow: 0 0 5px var(--text-green); font-weight: 700;
-                               font-family:'Share Tech Mono',monospace;">${s === 'loading' ? '...' : 'GET'}</button>`;
-    }
-    // done(N/A) / quota / error — 정보를 못 받아왔으니 직접 입력 (GET 버튼과 동일한 박스 크기/글씨 크기 유지)
-    return `<input type="text" id="dep-gate-display" class="gate-num-btn" data-field="depGate" value=""
-                    placeholder="직접입력" autofocus
+    const g = String(flightData.depGate || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    return `<input type="text" id="dep-gate-display" class="gate-num-btn" data-field="depGate" value="${g}"
+                    placeholder="직접입력"
                     style="height: 28px; box-sizing: border-box; text-align:center; background:transparent;
                            border: 2px solid var(--text-green); border-radius:4px;
                            color: var(--text-green); font-family:'Share Tech Mono',monospace;">`;
@@ -5864,10 +5738,9 @@ if (fileInputEl) {
 
         // 실시간 데이터 fetch (METAR 15분 캐싱)
         fetchMetar();
-        // GATE는 쿼터 절약을 위해 자동 조회하지 않음 — GET 버튼을 눌렀을 때만 조회
+        // GATE는 직접 입력만 — 새 OFP를 IMPORT하면 이전 입력값을 지움
         flightData.depGate = '';
         flightData.depTerminal = '';
-        flightData.gateStatus = 'idle';
         if (flightData.depWeatherRaw.length > 0 || flightData.arrWeatherRaw.length > 0) {
             matchedCount++;
         }
