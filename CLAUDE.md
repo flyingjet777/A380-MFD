@@ -1,7 +1,42 @@
-# ckpt-prep-stack — Claude Code 작업 인수인계
+# A380-MFD — Claude Code 작업 인수인계
+
+> 최종 갱신: 2026-12-17 · 이 저장소는 ckpt-prep-stack(2026-07-20 main)에 A380-Xwind, FAA-HOT 계산기를 합친 통합 앱입니다.
+> 아래 §0이 현재 상태이고, §1 이하는 ckpt-prep-stack 시절의 인수인계 기록입니다 (경로·브랜치·캐시 버전은 §0이 우선).
+
+## 0. A380-MFD 현재 상태 (먼저 읽기)
+
+| 항목 | 내용 |
+|---|---|
+| 저장소 | github.com/flyingjet777/A380-MFD (Public) |
+| 웹앱 | https://flyingjet777.github.io/A380-MFD/ (GitHub Pages, main / root) |
+| 브랜치 | **main 하나만 사용** (dev는 2026-11-27 삭제) |
+| 홈 화면 | 이름 "A380 MFD", 아이콘 `icon.svg` → PNG 3종 |
+| 캐시 버전 | `app.js?v=105`, `index.css?v=63`, service worker `a380-mfd-v52` (배포마다 함께 올릴 것) |
+
+### 구조
+- 상단 버튼: ACTIVE · **X-WIND**(`#btn-xwind`) · **FAA HOT**(`#btn-hot`) · MEMO
+- `renderCalcPage(key)`가 `xwind/index.html` 또는 `hot/index.html`을 iframe으로 띄움. `fitCalcFrame()`이 iframe 안에 여백 축소·위쪽 정렬 스타일 주입
+- 계산기 화면에서는 `body.calc-mode`로 MSG LIST 숨김. ACTIVE/MEMO로 가면 `exitCalcMode()`
+- iPad 세로: `adjustBezelScale()`이 `--bezel-h`로 베젤 높이를 화면 끝까지 늘림
+
+### 기장님 확정 사항 (임의 변경 금지)
+- 원본 세 레포(ckpt-prep-stack, A380-Xwind, FAA-HOT)는 건드리지 않음
+- SECURITY NOTES: `- 항공보안 등급 (FOM 12.2.19)` / `"평시" , "관심" , "주의" , "경계" , "심각"`, `- "2 CREWs RULE" 강조 및 협조 요청`(따옴표 안 빨강), CLEAN ZONE 줄과 `INT 통화 후, CKPT DOOR ENTRY CODE (74#) INPUT.` 두 줄 분리. ALERT LEVEL 버튼은 그대로
+- 출입 코드 74#는 공개 레포에 올리는 것을 기장님이 확인함 (개인 EFB 사용)
+- 저장된 노트 이전은 `a380mfd_*` localStorage 플래그로 한 번만 실행. 같은 방식으로 추가할 것
+- `hot/`은 원본 FAA-HOT과 다름: 라벨 `EXPIRE`, 책임 문구 항상 한 줄 슬라이딩(동작 줄이기 무시), CDU 아래 `.ref` 설명 상자 숨김. HOT 수치·로직은 변경 금지
+- `xwind/`는 원본과 파일 동일 유지
+
+### 작업 방식
+- `hot/` 수정: `hot/src/template.html` 고친 뒤 `python3 hot/src/build.py` → `node hot/tests/hot_cases.js` ("fail 0")
+- `xwind/` 수정: `python3 xwind/tools/build.py` → `cd xwind && npm test`
+- 확인: `python3 -m http.server 8080` 후 iPad 크기(820×1180)로 보기 → main에 푸시
+
+---
+
+# (이전 기록) ckpt-prep-stack 인수인계
 
 > 작성일: 2026-06-25 (최종 갱신: 2026-07-20 — CRZ WIND 기능 추가 및 main 반영)
-> 작성자: Claude (claude.ai 세션 → Claude Code 인수인계용)
 
 ---
 
