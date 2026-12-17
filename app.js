@@ -4483,7 +4483,7 @@ const SECURITY_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
     '',
     '- CKPT ENTRY PROCEDURE',
     '조종실 앞 CLEAN ZONE 확보 및 비상 대응 암구호/응대 REMIND',
-    'INT 통화 후, CKPT DOOR ENTRY CODE (__ + #) INPUT.',
+    'INT 통화 후, CKPT DOOR ENTRY CODE (74 + #) INPUT.',
     '',
     '- 2 CREWs RULE 강조 및 협조 요청',
     '',
@@ -4544,15 +4544,15 @@ const CREW_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
     } catch (err) { /* localStorage 사용 불가 시 기본 문구만 사용 */ }
 })();
 
-// 저장된 SECURITY NOTES의 출입 코드 (예전 표기 포함) → (__ + #) 한 번 교체 (기장님 지정 2026-12-17)
+// 저장된 SECURITY NOTES의 출입 코드 (예전 표기 포함) → (74 + #) 한 번 교체 (기장님 지정 2026-12-17)
 (function updateEntryCodeOnce() {
-    const FLAG = 'a380mfd_entry_code_blank';
+    const FLAG = 'a380mfd_entry_code_74_plus';
     const OLD_CODE_RE = /CKPT DOOR ENTRY CODE \([^)<]*#\)/;
     try {
         if (localStorage.getItem(FLAG)) return;
         const saved = cabinBriefingNotes.SECURITY;
         if (typeof saved === 'string' && OLD_CODE_RE.test(saved)) {
-            cabinBriefingNotes.SECURITY = saved.replace(OLD_CODE_RE, 'CKPT DOOR ENTRY CODE (__ + #)');
+            cabinBriefingNotes.SECURITY = saved.replace(OLD_CODE_RE, 'CKPT DOOR ENTRY CODE (74 + #)');
             saveCabinBriefingNotes();
         }
         localStorage.setItem(FLAG, '1');
