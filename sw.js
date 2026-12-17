@@ -1,9 +1,9 @@
-const CACHE_NAME = 'a380-mfd-v65';
+const CACHE_NAME = 'a380-mfd-v66';
 // 주의: app.js/index.css는 index.html의 ?v= 쿼리와 동일해야 프리캐시가 실제로 사용됨
 const ASSETS = [
   './index.html',
   './index.css?v=64',
-  './app.js?v=118',
+  './app.js?v=119',
   './xwind/index.html',
   './hot/index.html',
   './manifest.json',

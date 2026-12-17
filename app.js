@@ -4361,7 +4361,7 @@ const SECURITY_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
     '기내 거동 수상자, 의심스런 물건 발견시 즉시 기장에게 보고.',
     '',
     '- CKPT ENTRY PROCEDURE',
-    '조종실 앞 CLEAN ZONE 확보 및 비상 대응 암구호/응대 REMIND',
+    '조종실 앞 CLEAN ZONE 확보 및 비상 암구호/응대 REMIND',
     'INT 통화 후, CKPT DOOR ENTRY CODE (74 + #) INPUT.',
     '',
     '- 2 CREWs RULE 강조 및 협조 요청',
@@ -4376,7 +4376,12 @@ const SECURITY_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
 // "2 CREWs RULE" 은 따옴표 포함 빨간색으로 강조 (기장님 지정 2026-11-27)
 const TWO_CREW_PLAIN = '- 2 CREWs RULE 강조 및 협조 요청';
 const TWO_CREW_HTML = '- <span style="color:var(--text-red);">"2 CREWs RULE"</span> 강조 및 협조 요청';
-const SECURITY_NOTES_DEFAULT_HTML_FINAL = SECURITY_NOTES_DEFAULT_HTML.replace(TWO_CREW_PLAIN, TWO_CREW_HTML);
+// "비상 암구호/응대" 는 빨간색으로 강조 (기장님 지정 2026-12-17)
+const EMERG_CODE_PLAIN = '조종실 앞 CLEAN ZONE 확보 및 비상 암구호/응대 REMIND';
+const EMERG_CODE_HTML = '조종실 앞 CLEAN ZONE 확보 및 <span style="color:var(--text-red);">비상 암구호/응대</span> REMIND';
+const SECURITY_NOTES_DEFAULT_HTML_FINAL = SECURITY_NOTES_DEFAULT_HTML
+    .replace(TWO_CREW_PLAIN, TWO_CREW_HTML)
+    .replace(EMERG_CODE_PLAIN, EMERG_CODE_HTML);
 
 // EMERG PROC NOTES 기본 문구 — 매 비행 동일, 사용자가 지우거나 고쳐 쓰면 그 내용이 저장됨
 const EMERG_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
@@ -4458,7 +4463,7 @@ const CREW_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
 (function updateCleanZoneLineOnce() {
     const FLAG = 'a380mfd_clean_zone_remind';
     const OLD = '조종실 앞 CLEAN ZONE 확보,';
-    const NEW = '조종실 앞 CLEAN ZONE 확보 및 비상 대응 암구호/응대 REMIND';
+    const NEW = EMERG_CODE_HTML;
     try {
         if (localStorage.getItem(FLAG)) return;
         const saved = cabinBriefingNotes.SECURITY;
@@ -4480,6 +4485,24 @@ const CREW_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
         if (typeof saved === 'string' && saved.includes(ADDED)) {
             cabinBriefingNotes.EMERG = saved.replace(ADDED, '');
             saveCabinBriefingNotes();
+        }
+        localStorage.setItem(FLAG, '1');
+    } catch (err) { /* ignore */ }
+})();
+
+// 저장된 SECURITY NOTES의 "비상 대응 암구호/응대" → 빨간 "비상 암구호/응대" 한 번 교체 (기장님 지정 2026-12-17)
+(function updateEmergCodeRedOnce() {
+    const FLAG = 'a380mfd_emerg_code_red';
+    const OLDS = ['조종실 앞 CLEAN ZONE 확보 및 비상 대응 암구호/응대 REMIND', EMERG_CODE_PLAIN];
+    try {
+        if (localStorage.getItem(FLAG)) return;
+        let saved = cabinBriefingNotes.SECURITY;
+        if (typeof saved === 'string' && !saved.includes(EMERG_CODE_HTML)) {
+            const old = OLDS.find(o => saved.includes(o));
+            if (old) {
+                cabinBriefingNotes.SECURITY = saved.replace(old, EMERG_CODE_HTML);
+                saveCabinBriefingNotes();
+            }
         }
         localStorage.setItem(FLAG, '1');
     } catch (err) { /* ignore */ }
