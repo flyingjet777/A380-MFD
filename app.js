@@ -1514,9 +1514,9 @@ function buildMetarRows(metarObj, label) {
 //  프록시 서버의 /gate 엔드포인트는 그대로 남아 있지만 앱에서는 더 이상 호출하지 않음
 // ══════════════════════════════════════════════════════════════════
 
-// CABIN BRIEFING의 GATE 칸: 직접 입력한 게이트, 없으면 '---'
+// JOINT BRIEFING의 GATE 칸: 메인(INIT)에 직접 입력한 게이트와 같은 값, 비어 있으면 빈칸
 function buildGateLabel() {
-    return flightData.depGate || '---';
+    return String(flightData.depGate || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 }
 
 function buildGateBoxHTML() {
@@ -4243,10 +4243,10 @@ function renderCrzWindPage() {
 //  CABIN BRIEFING — Joint Briefing Item 체크리스트 + 자동 채움 + 탭별 메모
 // ══════════════════════════════════════════════════════════════════
 
-function getBriefingInfoRowHTML(label, value, color) {
+function getBriefingInfoRowHTML(label, value, color, emptyText = '---') {
     return `<div style="margin-bottom: 6px;">
         <span style="color: var(--text-gray); font-size: 0.72rem;">${label}</span>
-        <span style="color: ${color || '#fff'}; font-size: 0.78rem; font-weight: bold; margin-left: 6px;">${value || '---'}</span>
+        <span style="color: ${color || '#fff'}; font-size: 0.78rem; font-weight: bold; margin-left: 6px;">${value || emptyText}</span>
     </div>`;
 }
 
@@ -4528,7 +4528,7 @@ function getCabinBriefingContentHTML() {
         return `
             ${getBriefingInfoRowHTML('FLT NBR', flightData.fltNbr, 'var(--text-cyan)')}
             ${getBriefingInfoRowHTML('A/C', `${flightData.acftReg || '---'} (${flightData.acftType || '---'})`, 'var(--text-cyan)')}
-            ${getBriefingInfoRowHTML('GATE', buildGateLabel(), 'var(--text-green)')}
+            ${getBriefingInfoRowHTML('GATE', buildGateLabel(), 'var(--text-green)', '')}
             ${getBriefingInfoRowHTML('PAX (FR/PR/EY)', flightData.paxNbr ? `${flightData.paxNbr}${flightData.paxTotal ? ' = ' + flightData.paxTotal : ''}` : flightData.paxTotal, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('ROUTE', `${flightData.from || '---'} → ${flightData.to || '---'} (ALTN ${flightData.altn || '---'})`, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('ETD / ETA', `${etdZ}${etdLt ? ' (' + etdLt + ')' : ''} / ${etaZ}${etaLt ? ' (' + etaLt + ')' : ''}`, 'var(--text-green)')}
