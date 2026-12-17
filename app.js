@@ -23,7 +23,8 @@ const flightData = {
     zfw: '',   
     zfwcg: '',
     taxi: '',
-    paxNbr: '',
+    paxNbr: '',           // 클래스별 탑승객 "F/C/Y" (예: 6/49/132)
+    paxTotal: '',         // TOTAL PAX (예: 187)
     cargoTons: '',
     trip: '',  
     tripTime: '',
@@ -1990,6 +1991,7 @@ function updateDebugPanel() {
         { label: 'FOB', key: 'fob' },
         { label: 'TAXI', key: 'taxi' },
         { label: 'PAX NBR', key: 'paxNbr' },
+        { label: 'TOTAL PAX', key: 'paxTotal' },
         { label: 'TRIP FUEL', key: 'trip' },
         { label: 'TRIP TIME', key: 'tripTime' },
         { label: 'ALTN FUEL', key: 'altnFuel' },
@@ -1997,7 +1999,7 @@ function updateDebugPanel() {
         { label: 'FINAL FUEL', key: 'final' },
         { label: 'FINAL TIME', key: 'finalTime' },
         { label: 'TOW', key: 'tow' },
-        { label: 'LW', key: 'lw' },
+        { label: 'LDW', key: 'lw' },
         { label: 'FOD (DEST)', key: 'fod' }
     ];
     
@@ -4033,7 +4035,7 @@ function renderFuelLoadPage() {
             </div>
         </div>
 
-        <!-- TRIP and CGO (Ton) -->
+        <!-- TRIP and TOTAL PAX -->
         <div class="fms-row">
             <div class="fms-cell" style="justify-content: space-between;">
                 <div class="cell-left" style="gap: 6px;">
@@ -4046,15 +4048,15 @@ function renderFuelLoadPage() {
                     </div>
                 </div>
                 <div class="cell-right" style="gap: 6px;">
-                    <span class="fms-label label-right" style="width: 80px; text-align: right;">CGO (T)</span>
+                    <span class="fms-label label-right" style="width: 80px; text-align: right;">TOTAL PAX</span>
                     <div class="fms-val-box extracted-value" style="width: 104px;">
-                        <input type="text" value="${flightData.cargoTons}" data-field="cargoTons">
+                        <input type="text" value="${flightData.paxTotal}" data-field="paxTotal">
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- RTE RSV and CI -->
+        <!-- RTE RSV and CGO (Ton) -->
         <div class="fms-row">
             <div class="fms-cell" style="justify-content: space-between;">
                 <div class="cell-left" style="gap: 6px;">
@@ -4067,15 +4069,15 @@ function renderFuelLoadPage() {
                     </div>
                 </div>
                 <div class="cell-right" style="gap: 6px;">
-                    <span class="fms-label label-right" style="width: 80px; text-align: right;">CI</span>
+                    <span class="fms-label label-right" style="width: 80px; text-align: right;">CGO (T)</span>
                     <div class="fms-val-box extracted-value" style="width: 104px;">
-                        <input type="text" value="${flightData.ci}" data-field="ci">
+                        <input type="text" value="${flightData.cargoTons}" data-field="cargoTons">
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ALTN -->
+        <!-- ALTN and CI -->
         <div class="fms-row">
             <div class="fms-cell" style="justify-content: space-between;">
                 <div class="cell-left" style="gap: 6px;">
@@ -4087,10 +4089,16 @@ function renderFuelLoadPage() {
                         <input type="text" value="${flightData.altnTime}" data-field="altnTime">
                     </div>
                 </div>
+                <div class="cell-right" style="gap: 6px;">
+                    <span class="fms-label label-right" style="width: 80px; text-align: right;">CI</span>
+                    <div class="fms-val-box extracted-value" style="width: 104px;">
+                        <input type="text" value="${flightData.ci}" data-field="ci">
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- FINAL and LW -->
+        <!-- FINAL and LDW -->
         <div class="fms-row">
             <div class="fms-cell" style="justify-content: space-between;">
                 <div class="cell-left" style="gap: 6px;">
@@ -4103,8 +4111,8 @@ function renderFuelLoadPage() {
                     </div>
                 </div>
                 <div class="cell-right" style="gap: 6px;">
-                    <span class="fms-label label-right" style="width: 80px; text-align: right;">LW</span>
-                    <div id="lw-display-val" style="width: 100px; text-align: center; color: var(--text-green); font-weight: bold; font-size: 0.95rem;">
+                    <span class="fms-label label-right" style="width: 80px; text-align: right;">LDW</span>
+                    <div class="fms-val-box extracted-value" id="lw-display-val" style="width: 104px;">
                         ${flightData.lw}
                     </div>
                 </div>
@@ -4610,7 +4618,7 @@ function getCabinBriefingContentHTML() {
             ${getBriefingInfoRowHTML('FLT NBR', flightData.fltNbr, 'var(--text-cyan)')}
             ${getBriefingInfoRowHTML('A/C', `${flightData.acftReg || '---'} (${flightData.acftType || '---'})`, 'var(--text-cyan)')}
             ${getBriefingInfoRowHTML('GATE', buildGateLabel(), 'var(--text-green)')}
-            ${getBriefingInfoRowHTML('PAX (BIZ/ECO/TTL)', flightData.paxNbr, 'var(--text-green)')}
+            ${getBriefingInfoRowHTML('PAX (F/C/Y · TTL)', flightData.paxNbr ? `${flightData.paxNbr}${flightData.paxTotal ? ' · ' + flightData.paxTotal : ''}` : flightData.paxTotal, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('ROUTE', `${flightData.from || '---'} → ${flightData.to || '---'} (ALTN ${flightData.altn || '---'})`, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('ETD / ETA', `${etdZ}${etdLt ? ' (' + etdLt + ')' : ''} / ${etaZ}${etaLt ? ' (' + etaLt + ')' : ''}`, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('FLT TIME', fltTimeStr, 'var(--text-green)')}
@@ -5642,19 +5650,23 @@ if (fileInputEl) {
             matchedCount++;
         }
 
-        // 11. PAX NBR — e.g. "PASSENGERS:  FIRST 0/0    BUSINESS 73/78    ECONOMY 412/417"
-        const paxMatch = fullText.match(/PASSENGERS:\s+FIRST\s+(\d+)\s*\/\s*\d+\s+BUSINESS\s+(\d+)\s*\/\s*\d+\s+ECONOMY\s+(\d+)\s*\/\s*\d+/i) ||
-                         fullText.match(/PAX\/BAGS\s+(\d{1,3})\b/i) ||
-                         fullText.match(/PAX\s*\/?[#]?\s*(\d{1,3})\b/i);
-        if (paxMatch) {
-            if (paxMatch[0].toUpperCase().includes('PASSENGERS')) {
-                const business = parseInt(paxMatch[1], 10) + parseInt(paxMatch[2], 10); // FIRST는 BUSINESS에 합산
-                const economy = parseInt(paxMatch[3], 10);
-                // 표시 형식: 비즈니스/이코노미/총원
-                flightData.paxNbr = `${business}/${economy}/${business + economy}`;
-            } else {
-                flightData.paxNbr = paxMatch[1];
-            }
+        // 11. PAX NBR — DISPATCH RELEASE INFORMATION의 "1. PAX/CARGO RESERVATION"
+        //   e.g. "PASSENGERS: FIRST 6/12    BUSINESS 49/64     ECONOMY 132/417"  (탑승/좌석)
+        //   PAX NBR = FIRST/BUSINESS/ECONOMY 탑승객 "6/49/132", TOTAL PAX = 합계 "187"
+        //   FIRST 항목이 없는 예전 형식은 FIRST 0으로 처리. 숫자 하나만 있는 형식은 TOTAL PAX에만 표시.
+        const paxClassMatch = fullText.match(/PASSENGERS\s*:\s*(?:FIRST\s+(\d+)\s*\/\s*\d+\s+)?BUSINESS\s+(\d+)\s*\/\s*\d+\s+ECONOMY\s+(\d+)\s*\/\s*\d+/i);
+        const paxSingleMatch = paxClassMatch ? null :
+                         (fullText.match(/PAX\/BAGS\s+(\d{1,3})\b/i) ||
+                          fullText.match(/PAX\s*\/?[#]?\s*(\d{1,3})\b/i));
+        if (paxClassMatch) {
+            const first = parseInt(paxClassMatch[1] || '0', 10);
+            const business = parseInt(paxClassMatch[2], 10);
+            const economy = parseInt(paxClassMatch[3], 10);
+            flightData.paxNbr = `${first}/${business}/${economy}`;
+            flightData.paxTotal = String(first + business + economy);
+            matchedCount++;
+        } else if (paxSingleMatch) {
+            flightData.paxTotal = paxSingleMatch[1];
             matchedCount++;
         }
 
@@ -5924,6 +5936,7 @@ if (fileInputEl) {
             fob: flightData.fob,
             taxi: flightData.taxi,
             paxNbr: flightData.paxNbr,
+            paxTotal: flightData.paxTotal,
             trip: flightData.trip,
             tripTime: flightData.tripTime,
             altnFuel: flightData.altnFuel,
