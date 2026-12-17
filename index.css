@@ -710,3 +710,11 @@ body {
 /* X-WIND / FAA HOT 화면: MSG LIST 숨기고 계산기를 아래 끝까지 */
 body.calc-mode .footer-msg-list { display: none; }
 body.calc-mode .fms-content { height: auto; flex: 1 1 auto; }
+
+/* 화면 세로 배치 고정 (2026-12-17): 위쪽 바와 MSG LIST는 줄어들지 않고,
+   가운데 내용 영역이 남는 공간을 정확히 채움 → RETURN이 MSG LIST에 가려지지 않게 */
+.fms-header, .fms-nav, .page-title-bar, .fms-footer { flex-shrink: 0; }
+.fms-content { flex: 1 1 0; }
+.fms-content > .fms-row:last-child { flex-shrink: 0; }
+/* NOTAM 표가 길어지면 RETURN을 밀어내지 않고 표 쪽이 잘리도록 */
+.notam-table-wrap { flex: 0 1 auto; min-height: 0; overflow: hidden; }

@@ -3280,11 +3280,13 @@ function renderDepArrNotamPage() {
         </div>
 
         <!-- Table (13 rows - empty placeholder) -->
+        <div class="notam-table-wrap">
         <table class="rte-summary-table mel-cdl-table" style="margin-bottom: 4px;">
             <tbody id="dep-arr-notam-table-body">
                 ${getDepArrNotamTableHTML()}
             </tbody>
         </table>
+        </div>
 
         <!-- Table Vertical Scroll Navigation -->
         <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; height: 28px;">
@@ -3548,11 +3550,13 @@ function renderEnrteNotamPage() {
         </div>
 
         <!-- Table (13 rows - empty placeholder) -->
+        <div class="notam-table-wrap">
         <table class="rte-summary-table mel-cdl-table" style="margin-bottom: 4px;">
             <tbody id="enrte-notam-table-body">
                 ${getEnrteNotamTableHTML()}
             </tbody>
         </table>
+        </div>
 
         <!-- Table Vertical Scroll Navigation -->
         <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; height: 28px;">
@@ -3647,11 +3651,13 @@ function renderEraFirNotamPage() {
         </div>
 
         <!-- Table (13 rows) -->
+        <div class="notam-table-wrap">
         <table class="rte-summary-table mel-cdl-table" style="margin-bottom: 4px;">
             <tbody id="era-fir-notam-table-body">
                 ${getEraFirNotamTableHTML()}
             </tbody>
         </table>
+        </div>
 
         <!-- Scroll Buttons -->
         <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; height: 28px;">
