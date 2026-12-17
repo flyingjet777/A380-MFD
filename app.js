@@ -4482,7 +4482,7 @@ const SECURITY_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
     '기내 거동 수상자, 의심스런 물건 발견시 즉시 기장에게 보고.',
     '',
     '- CKPT ENTRY PROCEDURE',
-    '조종실 앞 CLEAN ZONE 확보,',
+    '조종실 앞 CLEAN ZONE 확보 및 비상 대응 암구호/응대 REMIND',
     'INT 통화 후, CKPT DOOR ENTRY CODE (__ + #) INPUT.',
     '',
     '- 2 CREWs RULE 강조 및 협조 요청',
@@ -4568,6 +4568,23 @@ const CREW_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
         const saved = cabinBriefingNotes.SECURITY;
         if (typeof saved === 'string' && saved.includes(OLD)) {
             cabinBriefingNotes.SECURITY = saved.replace(OLD, '조종실 앞 CLEAN ZONE 확보,</div><div>INT 통화 후, ');
+            saveCabinBriefingNotes();
+        }
+        localStorage.setItem(FLAG, '1');
+    } catch (err) { /* ignore */ }
+})();
+
+// 저장된 SECURITY NOTES의 CLEAN ZONE 줄을 새 문구로 한 번 교체 (기장님 지정 2026-12-17)
+// splitCleanZoneLineOnce 다음에 실행되어야 함 (두 줄로 나뉜 뒤의 '조종실 앞 CLEAN ZONE 확보,' 를 찾음)
+(function updateCleanZoneLineOnce() {
+    const FLAG = 'a380mfd_clean_zone_remind';
+    const OLD = '조종실 앞 CLEAN ZONE 확보,';
+    const NEW = '조종실 앞 CLEAN ZONE 확보 및 비상 대응 암구호/응대 REMIND';
+    try {
+        if (localStorage.getItem(FLAG)) return;
+        const saved = cabinBriefingNotes.SECURITY;
+        if (typeof saved === 'string' && saved.includes(OLD)) {
+            cabinBriefingNotes.SECURITY = saved.replace(OLD, NEW);
             saveCabinBriefingNotes();
         }
         localStorage.setItem(FLAG, '1');
