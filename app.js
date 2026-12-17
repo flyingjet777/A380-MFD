@@ -1522,7 +1522,6 @@ function buildGateLabel() {
 function buildGateBoxHTML() {
     const g = String(flightData.depGate || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     return `<input type="text" id="dep-gate-display" class="gate-num-btn" data-field="depGate" value="${g}"
-                    placeholder="직접입력"
                     style="height: 28px; box-sizing: border-box; text-align:center; background:transparent;
                            border: 2px solid var(--text-green); border-radius:4px;
                            color: var(--text-green); font-family:'Share Tech Mono',monospace;">`;
