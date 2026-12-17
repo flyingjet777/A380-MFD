@@ -2383,7 +2383,7 @@ function renderInitPage() {
                     </div>
                 </div>
                 <div class="cell-right">
-                    <button class="fms-btn-grey" style="width: 130px;">CPNY WIND<br>REQUEST</button>
+                    <button class="fms-btn-grey" style="width: 130px; font-size: 0.76rem; white-space: nowrap; padding: 2px 4px;">CPNY WIND RQST</button>
                 </div>
             </div>
         </div>
@@ -2395,7 +2395,7 @@ function renderInitPage() {
                 <div class="fms-val-box extracted-value" style="width: 100px;" id="ref-wind-box">
                     <input type="text" value="${flightData.tripWind}" data-field="tripWind">
                 </div>
-                <button class="fms-btn-grey" style="width: 76px;">WIND</button>
+                <button class="fms-btn-grey btn-trip-wind-crz" style="width: 76px; border-color: var(--text-green); color: var(--text-green);" title="STEP ALT/WIND · CRZ WIND">WIND</button>
             </div>
         </div>
 
@@ -2421,7 +2421,7 @@ function renderInitPage() {
             </div>
             <div class="bottom-aligned-row">
                 <button class="fms-btn-grey align-target-btn btn-step-alts-trigger" style="border-color: #ffffff; color: #ffffff;">STEP ALT/WIND</button>
-                <button class="fms-btn-grey align-target-btn btn-crew-briefing-trigger" style="border-color: #ffffff; color: #ffffff; font-size: 0.62rem; white-space: nowrap;">CABIN BRIEFING</button>
+                <button class="fms-btn-grey align-target-btn btn-crew-briefing-trigger" style="border-color: #ffffff; color: #ffffff; font-size: 0.72rem; white-space: nowrap;">JOINT BRIEFING</button>
             </div>
         </div>
     `;
@@ -4631,7 +4631,7 @@ function getCabinBriefingContentHTML() {
 
 function renderCabinBriefingPage() {
     resetTitleBar();
-    pageTitleText.textContent = 'CKPT/CABIN BRIEFING';
+    pageTitleText.textContent = 'CKPT/JOINT BRIEFING';
     btnInit.classList.remove('active');
 
     const tabs = [
@@ -4931,6 +4931,12 @@ document.body.addEventListener('click', (e) => {
     // STEP ALTs trigger from INIT page
     if (e.target.closest('.btn-step-alts-trigger')) {
         renderStepAltsPage();
+    }
+
+    // INIT 페이지 TRIP WIND 옆 WIND 버튼 → STEP ALT/WIND 페이지의 CRZ WIND 탭
+    if (e.target.closest('.btn-trip-wind-crz')) {
+        crzWindScrollIndex = 0;
+        renderCrzWindPage();
     }
 
     // CRZ WIND page from the renamed RTA tab
