@@ -4510,8 +4510,6 @@ const EMERG_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
     '화재발생 인지 후, 즉시 기장에게 보고.',
     '안전/보호장비 착용 후, 화재진압 실시. 승무원 한 명은 기장과 통화 유지.',
     '',
-    '- EMERG ALERT SIGNAL MONITORING',
-    '',
     '- 기내환자 발생 시',
     '초등조치 이후, 즉시 기장에게 보고',
 ]);
@@ -4593,17 +4591,15 @@ const CREW_NOTES_DEFAULT_HTML = buildDefaultNotesHTML([
     } catch (err) { /* ignore */ }
 })();
 
-// 저장된 EMERG PROC NOTES의 기내화재 항목 아래에 "- EMERG ALERT SIGNAL MONITORING" 한 번 추가 (기장님 지정 2026-12-17)
-// 화재 항목 마지막 줄 뒤에 빈 줄 + 제목을 넣고, 그 뒤의 기존 빈 줄은 그대로 둠
-(function addEmergAlertMonitoringOnce() {
-    const FLAG = 'a380mfd_emerg_alert_monitoring';
-    const AFTER = '기장과 통화 유지.</div>';
-    const INSERT = buildDefaultNotesHTML(['', '- EMERG ALERT SIGNAL MONITORING']);
+// 2026-12-17 잠깐 추가됐던 "- EMERG ALERT SIGNAL MONITORING" 줄을 저장된 EMERG PROC NOTES에서 한 번 제거 (기장님 지정: 원상복구)
+(function removeEmergAlertMonitoringOnce() {
+    const FLAG = 'a380mfd_emerg_alert_monitoring_removed';
+    const ADDED = buildDefaultNotesHTML(['', '- EMERG ALERT SIGNAL MONITORING']);
     try {
         if (localStorage.getItem(FLAG)) return;
         const saved = cabinBriefingNotes.EMERG;
-        if (typeof saved === 'string' && saved.includes(AFTER) && !saved.includes('EMERG ALERT SIGNAL MONITORING')) {
-            cabinBriefingNotes.EMERG = saved.replace(AFTER, AFTER + INSERT);
+        if (typeof saved === 'string' && saved.includes(ADDED)) {
+            cabinBriefingNotes.EMERG = saved.replace(ADDED, '');
             saveCabinBriefingNotes();
         }
         localStorage.setItem(FLAG, '1');
