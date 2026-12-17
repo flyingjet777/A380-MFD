@@ -4618,7 +4618,7 @@ function getCabinBriefingContentHTML() {
             ${getBriefingInfoRowHTML('FLT NBR', flightData.fltNbr, 'var(--text-cyan)')}
             ${getBriefingInfoRowHTML('A/C', `${flightData.acftReg || '---'} (${flightData.acftType || '---'})`, 'var(--text-cyan)')}
             ${getBriefingInfoRowHTML('GATE', buildGateLabel(), 'var(--text-green)')}
-            ${getBriefingInfoRowHTML('PAX (F/C/Y · TTL)', flightData.paxNbr ? `${flightData.paxNbr}${flightData.paxTotal ? ' · ' + flightData.paxTotal : ''}` : flightData.paxTotal, 'var(--text-green)')}
+            ${getBriefingInfoRowHTML('PAX (FR/PR/EY)', flightData.paxNbr ? `${flightData.paxNbr}${flightData.paxTotal ? ' = ' + flightData.paxTotal : ''}` : flightData.paxTotal, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('ROUTE', `${flightData.from || '---'} → ${flightData.to || '---'} (ALTN ${flightData.altn || '---'})`, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('ETD / ETA', `${etdZ}${etdLt ? ' (' + etdLt + ')' : ''} / ${etaZ}${etaLt ? ' (' + etaLt + ')' : ''}`, 'var(--text-green)')}
             ${getBriefingInfoRowHTML('FLT TIME', fltTimeStr, 'var(--text-green)')}
