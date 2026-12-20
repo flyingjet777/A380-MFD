@@ -2041,6 +2041,27 @@ function parseCrzWindData(fullText, fromAirport = '', toAirport = '') {
 }
 
 // --- MEL/CDL Data ---
+// DISPATCH RELEASE INFORMATION의 MEL/CDL 항목 파싱
+//   아시아나: "- MEL 22-10-05A : ..."
+//   대한항공: 번호 뒤에 기종 표기가 붙음 — "- MEL 22-10-05A A380 : ...",
+//             "-A380", "/A380", "(A380)", "A 380", 번호에 바로 붙은 "...A380" 모두 허용
+//   표시용 번호에서는 A380 표기를 떼어 냄 (칸 폭 유지)
+function parseMelCdlItems(fullText) {
+    const items = [];
+    const melRegex = /\-\s*(MEL|CDL)\s+([A-Z0-9][A-Z0-9\-\/\.]*?)(?:\s*[\-\/]?\s*\(?\s*A\s?380\s*\)?)?\s*:\s*(.*?)(?=\s*\-\s*(?:MEL|CDL)\b|\s*\d+\.\s*[A-Z]|$)/gi;
+    let m;
+    while ((m = melRegex.exec(fullText)) !== null) {
+        let num = m[2].replace(/[\-\/]?A\s?380$/i, '').replace(/[\-\/\.]+$/, '');
+        if (!num) num = m[2];
+        items.push({
+            type: m[1].toUpperCase(),
+            num: num,
+            desc: m[3].trim()
+        });
+    }
+    return items;
+}
+
 let melCdlScrollIndex = 0;
 let activeMelCdlTab = 'MEL'; // 'MEL' or 'CREW'
 let melCdlData = [];
@@ -5697,16 +5718,9 @@ if (fileInputEl) {
         }
 
         // 17. MEL / CDL items
-        const melRegex = /\-\s*(MEL|CDL)\s+([A-Z0-9\-]+)\s*:\s*(.*?)(?=\s*\-\s*(?:MEL|CDL)|\s*\d+\.\s*[A-Z]|$)/gi;
-        let m;
-        while ((m = melRegex.exec(fullText)) !== null) {
-            melCdlData.push({
-                type: m[1].toUpperCase(),
-                num: m[2],
-                desc: m[3].trim()
-            });
-            matchedCount++;
-        }
+        const melItems = parseMelCdlItems(fullText);
+        melCdlData.push(...melItems);
+        matchedCount += melItems.length;
 
         // 18. ETD/ETA — "ETD KLAX 1710Z ETA RKSI 0612Z"
         const etdEtaMatch = fullText.match(/ETD\s+[A-Z]{4}\s+(\d{2})(\d{2})Z\s+ETA\s+[A-Z]{4}\s+(\d{2})(\d{2})Z/i);
