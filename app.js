@@ -1925,15 +1925,19 @@ function parseCrzWindData(fullText, fromAirport = '', toAirport = '') {
 // --- MEL/CDL Data ---
 // DISPATCH RELEASE INFORMATION의 MEL/CDL 항목 파싱
 //   아시아나: "- MEL 22-10-05A : ..."
-//   대한항공: 번호 뒤에 기종 표기가 붙음 — "- MEL 22-10-05A A380 : ...",
-//             "-A380", "/A380", "(A380)", "A 380", 번호에 바로 붙은 "...A380" 모두 허용
+//   대한항공: 번호 뒤에 기종 표기가 붙음 — 실제 OFP(2026-12 KAL0020) 형식은
+//             "- MEL 23-75-03A_380 : ..." (CDL은 접미사 없음)
+//             그 밖에 " A380", "-A380", "/A380", "(A380)", "A 380", "_A380",
+//             번호에 바로 붙은 "...A380"도 허용
+//   DISPATCH NOTES의 "- MEL 33-40-13A, 23-75-03A, ..., CDL 52-13" 요약 줄은
+//   번호 뒤에 ':'가 없어 잡히지 않음 (중복 행 방지)
 //   표시용 번호에서는 A380 표기를 떼어 냄 (칸 폭 유지)
 function parseMelCdlItems(fullText) {
     const items = [];
-    const melRegex = /\-\s*(MEL|CDL)\s+([A-Z0-9][A-Z0-9\-\/\.]*?)(?:\s*[\-\/]?\s*\(?\s*A\s?380\s*\)?)?\s*:\s*(.*?)(?=\s*\-\s*(?:MEL|CDL)\b|\s*\d+\.\s*[A-Z]|$)/gi;
+    const melRegex = /\-\s*(MEL|CDL)\s+([A-Z0-9][A-Z0-9\-\/\.]*?)(?:\s*[\-\/_]?\s*\(?\s*(?:A\s?)?380\s*\)?)?\s*:\s*(.*?)(?=\s*\-\s*(?:MEL|CDL)\b|\s*\d+\.\s*[A-Z]|$)/gi;
     let m;
     while ((m = melRegex.exec(fullText)) !== null) {
-        let num = m[2].replace(/[\-\/]?A\s?380$/i, '').replace(/[\-\/\.]+$/, '');
+        let num = m[2].replace(/[\-\/_]?A\s?380$/i, '').replace(/[\-\/\.]+$/, '');
         if (!num) num = m[2];
         items.push({
             type: m[1].toUpperCase(),
