@@ -59,8 +59,6 @@ const flightData = {
     altnNotamEntries: [],
     etpNotamSections: [],   // Array of { title, entries } from NOTAM PACKAGE 2 [ETP] sections
     firNotamSections: [],   // Array of { fir, rawText } from NOTAM PACKAGE 3 [FIR] sections
-    firAiSummary: '',       // Claude AI 요약 결과 (한국어)
-    firAiStatus: 'idle',    // 'idle' | 'loading' | 'done' | 'error'
     depRunwayInfo: '',
     arrRunwayInfo: '',
     altnRunwayInfo: '',
@@ -1197,7 +1195,7 @@ function extractNotamPackage3(fullText) {
         const icaoMatch = header.match(/\[FIR\]\s*([A-Z]{4})/i);
         const fir = icaoMatch ? icaoMatch[1].toUpperCase() : 'UNKN';
 
-        // 원문 텍스트 보존 (AI 요약용)
+        // 원문 텍스트 보존 (FIR NOTAM 탭에 그대로 표시)
         const rawText = body.trim();
 
         flightData.firNotamSections.push({ fir, header, rawText });
@@ -1205,97 +1203,13 @@ function extractNotamPackage3(fullText) {
     }
     console.log(`[NOTAM] PACKAGE 3: total ${flightData.firNotamSections.length} FIR sections`);
 
-    // 파싱 완료 후 AI 요약 호출
-    if (flightData.firNotamSections.length > 0) {
-        callFirNotamAiSummary();
-    }
-}
-
-// ── FIR NOTAM AI 요약 (Claude API) ─────────────────────────────────
-
-async function callFirNotamAiSummary() {
-    flightData.firAiStatus = 'loading';
-    flightData.firAiSummary = '';
-
-    // FIR NOTAM 탭이 열려 있으면 로딩 상태 즉시 반영
-    if (activeEraFirNotamTab === 'FIR') {
-        const tbody = document.querySelector('#era-fir-notam-table-body');
-        if (tbody) tbody.innerHTML = getFirNotamTableHTML();
-    }
-
-    // PACKAGE 3 전체 원문 합산 (FIR별 구분선 포함)
-    const pkg3Text = flightData.firNotamSections
-        .map(s => `=== FIR: ${s.fir} ===\n${s.rawText}`)
-        .join('\n\n');
-
-    const firList = flightData.firNotamSections.map(s => s.fir).join(', ');
-    const fltInfo = `편명: ${flightData.fltNbr || '-'}, 출발: ${flightData.from || '-'}, 도착: ${flightData.to || '-'}, ETD: ${flightData.etd || '-'}Z, ETA: ${flightData.eta || '-'}Z`;
-
-    const prompt = `당신은 상업항공 A380 기장을 위한 비행 전 NOTAM 브리핑 어시스턴트입니다.
-
-비행 정보: ${fltInfo}
-통과 FIR: ${firList}
-
-아래는 OFP NOTAM PACKAGE 3의 FIR NOTAM 원문입니다.
-
----
-${pkg3Text}
----
-
-다음 규칙에 따라 한국어로 요약하세요:
-
-1. FIR별로 구분하여 제목을 표시 (예: ▶ RKRR (인천 FIR))
-2. 각 FIR에서 A380 운항에 실질적 영향을 주는 NOTAM만 선별
-3. 영향도 순으로 정렬: ①공역제한/항로폐쇄 ②GPS/RAIM 장애 ③흐름통제(Flow Control) ④기타
-4. 각 항목은 2~3줄 이내로 핵심만 요약
-5. 운항 영향이 없는 NOTAM(참고용, 항공기 등록 변경 등)은 제외
-6. "NO SIGNIFICANT NOTAM"인 FIR은 한 줄로 표시
-7. 전체 응답은 최대 400단어 이내
-
-※ 이 요약은 참고용 보조자료입니다. Primary NOTAM 소스는 Jeppesen Aviator 공식 브리핑입니다.`;
-
-    try {
-        const resp = await fetch(`${CKPT_PROXY_BASE}/notam-summary`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt })
-        });
-
-        if (!resp.ok) {
-            const errText = await resp.text();
-            throw new Error(`API ${resp.status}: ${errText.slice(0, 120)}`);
-        }
-
-        const data = await resp.json();
-        const summary = data?.content?.[0]?.text || '';
-        if (!summary) throw new Error('응답 텍스트 없음');
-
-        flightData.firAiSummary = summary;
-        flightData.firAiStatus = 'done';
-
-    } catch (err) {
-        console.error('[FIR AI] 요약 실패:', err);
-        flightData.firAiStatus = 'error';
-        flightData.firAiSummary = `요약 실패: ${err.message}`;
-    }
-
-    // 결과 반영
-    if (activeEraFirNotamTab === 'FIR') {
-        const tbody = document.querySelector('#era-fir-notam-table-body');
-        if (tbody) tbody.innerHTML = getFirNotamTableHTML();
-        // 페이지 제목 업데이트 (FIR 수 표시)
-        if (pageTitleText) {
-            const cnt = flightData.firNotamSections.length;
-            pageTitleText.textContent = `ACTIVE/ERA·FIR NOTAM`;
-        }
-    }
 }
 
 // ── FIR NOTAM 표시 ──────────────────────────────────────────────────
+// AI 요약(Claude API)은 2026-12-20 기장님 요청으로 제거. NOTAM 고도화 때 다시 추가 예정.
+// 지금은 OFP PACKAGE 3의 FIR별 원문을 그대로 보여 준다.
 
 function buildFirNotamDisplayLines() {
-    const status  = flightData.firAiStatus;
-    const summary = flightData.firAiSummary;
     const sections = flightData.firNotamSections;
     const lines = [];
 
@@ -1305,53 +1219,21 @@ function buildFirNotamDisplayLines() {
         return lines;
     }
 
-    // 상태 헤더
-    if (status === 'loading') {
-        lines.push({ type: 'etp-title', text: '⏳  AI 요약 생성 중...' });
-        lines.push({ type: 'blank', text: '' });
-        lines.push({ type: 'body', text: '  Claude Sonnet이 FIR NOTAM을 분석하고 있습니다.' });
-        lines.push({ type: 'body', text: '  잠시 기다려 주세요 (10~30초).' });
-        return lines;
-    }
+    lines.push({ type: 'hdr-amber', text: '⚠️  OFP 원문 — Primary: Jeppesen Aviator' });
+    lines.push({ type: 'blank', text: '' });
 
-    if (status === 'error') {
-        lines.push({ type: 'hdr-amber', text: '⚠️  AI 요약 오류' });
-        lines.push({ type: 'blank', text: '' });
-        wrapText('  ' + (summary || '알 수 없는 오류'), 72).forEach(ln =>
-            lines.push({ type: 'body', text: ln })
-        );
-        lines.push({ type: 'blank', text: '' });
-        lines.push({ type: 'body', text: '  → IMPORT 후 재시도하거나 API 키를 확인하세요.' });
-        return lines;
-    }
-
-    if (status === 'done' && summary) {
-        // 면책 고지
-        lines.push({ type: 'hdr-amber', text: '⚠️  보조자료 — Primary: Jeppesen Aviator' });
-        lines.push({ type: 'blank', text: '' });
-
-        // AI 요약 본문 — FIR 제목(▶)은 헤더로, 나머지는 body로
-        const summaryLines = summary.split('\n');
-        for (const sl of summaryLines) {
-            const trimmed = sl.trim();
-            if (!trimmed) {
-                lines.push({ type: 'blank', text: '' });
-            } else if (/^▶|^#{1,3}\s|^\*\*/.test(trimmed)) {
-                // FIR 제목줄 → etp-title 스타일
-                const clean = trimmed.replace(/^#{1,3}\s+/, '').replace(/^\*\*|\*\*$/g, '');
-                lines.push({ type: 'etp-title', text: clean });
-            } else {
-                // 내용줄 — 74자 wrap
-                wrapText('  ' + trimmed, 74).forEach(ln =>
-                    lines.push({ type: 'body', text: ln })
-                );
-            }
+    for (const sec of sections) {
+        lines.push({ type: 'etp-title', text: sec.header || sec.fir });
+        const rawLines = (sec.rawText || '').split('\n');
+        for (const rl of rawLines) {
+            const trimmed = rl.trim();
+            if (!trimmed) continue;
+            wrapText('  ' + trimmed, 74).forEach(ln =>
+                lines.push({ type: 'body', text: ln })
+            );
         }
-        return lines;
+        lines.push({ type: 'blank', text: '' });
     }
-
-    // idle (PDF 파싱됐지만 아직 API 호출 전 — 정상적으로 도달하지 않아야 함)
-    lines.push({ type: 'body', text: '  FIR NOTAM 데이터 없음.' });
     return lines;
 }
 
@@ -3531,13 +3413,9 @@ function renderEraFirNotamPage() {
                     ${isEraActive
                         ? 'ERA NOTAM — 미구현 (PACKAGE 2 ERA)'
                         : (() => {
-                            const s = flightData.firAiStatus;
                             const cnt = (flightData.firNotamSections || []).length;
                             if (cnt === 0) return 'FIR NOTAM — OFP 미로드';
-                            if (s === 'loading') return `FIR NOTAM (${cnt}개 FIR) — AI 요약 중...`;
-                            if (s === 'done')    return `FIR NOTAM (${cnt}개 FIR) — AI 요약 완료`;
-                            if (s === 'error')   return `FIR NOTAM (${cnt}개 FIR) — 요약 오류`;
-                            return `FIR NOTAM (${cnt}개 FIR)`;
+                            return `FIR NOTAM (${cnt}개 FIR) — OFP 원문`;
                           })()
                     }
                 </span>
@@ -5772,11 +5650,9 @@ if (fileInputEl) {
         flightData.altnNotamEntries = [];
         flightData.etpNotamSections = [];
         flightData.firNotamSections = [];
-        flightData.firAiSummary = '';
-        flightData.firAiStatus = 'idle';
         extractNotamPackage1(fullText);
         extractNotamPackage2(fullText);
-        extractNotamPackage3(fullText);  // FIR NOTAM + AI 요약 트리거
+        extractNotamPackage3(fullText);  // FIR NOTAM (원문)
 
         // 실시간 데이터 fetch (METAR 15분 캐싱)
         fetchMetar();

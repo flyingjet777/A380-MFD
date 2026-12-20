@@ -64,7 +64,7 @@
 
 ckpt-prep-stack은 Jeppesen Aviator OFP(90+ 페이지 PDF)를 브라우저에서 직접 읽어, A380 운항에 필요한 핵심 정보만 추려 **FMS/MFD 스타일 화면**으로 보여주는 경량 웹앱입니다. 빌드 도구·서버 프레임워크 없이 순수 HTML/CSS/JS로 동작하며, iPad 홈 화면에 추가해 오프라인 PWA로 쓸 수 있습니다.
 
-외부 데이터(METAR·게이트·NOTAM AI 요약)는 조종사가 API 키를 입력할 필요 없이 **공용 프록시 서버**를 통해 투명하게 제공됩니다.
+외부 데이터(METAR·게이트·ATIS)는 조종사가 API 키를 입력할 필요 없이 **공용 프록시 서버**를 통해 투명하게 제공됩니다.
 
 ---
 
@@ -109,7 +109,7 @@ ckpt-prep-stack은 Jeppesen Aviator OFP(90+ 페이지 PDF)를 브라우저에서
 - 탭별 NOTES는 기본 문구가 들어 있고, 고쳐 쓰면 기기에 저장 (`- ` 로 시작하는 줄은 흰색 제목)
 
 ### 📋 NOTAM
-- OFP NOTAM PACKAGE 1/2/3 파싱, FIR별 분류 및 AI 요약(Claude)
+- OFP NOTAM PACKAGE 1/2/3 파싱, FIR별 분류 (FIR NOTAM은 OFP 원문 표시. Claude AI 요약은 2026-12-20 제거, 추후 재추가 예정)
 - *현재 고도화 작업 중 — 각 NOTAM 페이지에 "OFP NOTAM PACKAGE 참고" 안내 표시*
 
 ### ⛽ FUEL & LOAD
@@ -135,7 +135,6 @@ ckpt-prep-stack은 Jeppesen Aviator OFP(90+ 페이지 PDF)를 브라우저에서
 │  • app.js (파싱/렌더링)       │         │  ckpt-proxy (Express)              │
 │  • pdf.js (클라이언트 파싱)    │         │   ├─ /metar   → aviationweather    │
 │  • localStorage (메모)        │         │   ├─ /gate    → AeroDataBox        │
-│                              │         │   ├─ /notam-summary → Anthropic    │
 │                              │         │   └─ /atis    → D-ATIS             │
 └─────────────────────────────┘         │  비밀 키는 서버 .env 에만 존재         │
                                          └──────────────────────────────────┘
@@ -163,7 +162,7 @@ ckpt-prep-stack은 Jeppesen Aviator OFP(90+ 페이지 PDF)를 브라우저에서
 | 프런트엔드 | 순수 HTML5 / CSS3 / Vanilla JavaScript (빌드 없음) |
 | PDF 파싱 | PDF.js (클라이언트 사이드) |
 | 프록시 | Node.js · Express · Docker (VPS) |
-| 외부 데이터 | aviationweather.gov(METAR) · AeroDataBox(게이트) · Anthropic Claude(NOTAM 요약) · D-ATIS |
+| 외부 데이터 | aviationweather.gov(METAR) · AeroDataBox(게이트) · D-ATIS |
 | 폰트 | Share Tech Mono · Courier Prime (MFD) · B612 / B612 Mono (X-WIND·FAA HOT CDU) |
 | 호스팅 | GitHub Pages (PWA) |
 

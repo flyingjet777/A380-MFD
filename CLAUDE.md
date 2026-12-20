@@ -27,6 +27,11 @@
 - `hot/`은 원본 FAA-HOT과 다름: 라벨 `EXPIRE`, 책임 문구 항상 한 줄 슬라이딩(동작 줄이기 무시), CDU 아래 `.ref` 설명 상자 숨김. HOT 수치·로직은 변경 금지
 - `xwind/`는 원본과 파일 동일 유지
 
+### NOTAM AI 요약 제거 (2026-12-20)
+- 기장님 요청으로 Claude API 호출 제거: app.js `callFirNotamAiSummary()` 삭제, FIR NOTAM 탭은 PACKAGE 3 원문 표시. `proxy/server.js`의 `/notam-summary` 라우트와 `ANTHROPIC_API_KEY` 삭제
+- 배포된 VPS 프록시는 재배포 전까지 예전 코드 그대로. VPS `.env`의 `ANTHROPIC_API_KEY` 삭제와 Anthropic 콘솔 키 폐기는 기장님이 직접
+- §1 이하의 AI 요약·Anthropic 관련 기록은 과거 기록임
+
 ### 작업 방식
 - `hot/` 수정: `hot/src/template.html` 고친 뒤 `python3 hot/src/build.py` → `node hot/tests/hot_cases.js` ("fail 0")
 - `xwind/` 수정: `python3 xwind/tools/build.py` → `cd xwind && npm test`
