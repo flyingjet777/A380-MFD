@@ -25,6 +25,20 @@
 
 ---
 
+## 🆕 2026-12-20 업데이트
+
+### MEL/CDL — 대한항공 OFP 형식 인식
+- DISPATCH RELEASE INFORMATION의 MEL 번호 뒤에 기종 표기가 붙어도 MEL로 인식 (대한항공 OFP: `- MEL 23-75-03A_380 : ...`)
+- 이전에는 이런 줄을 놓치고 CDL만 표시했음. 이제 MEL/CDL 칸에 모두 표시
+- 번호는 `_380`을 떼고 `23-75-03A`처럼 표시. 같은 번호의 항목(L/H, R/H)은 각각 한 줄
+- DISPATCH NOTES의 번호 요약 줄은 중복으로 잡지 않음. 기존 아시아나 형식은 그대로 동작
+
+### NOTAM — Claude AI 요약 제거
+- FIR NOTAM의 Claude AI 요약 기능을 삭제. FIR NOTAM 탭은 OFP PACKAGE 3 원문을 FIR별로 표시
+- NOTAM 기능은 고도화 후 다시 업데이트 예정
+
+---
+
 ## 🆕 A380-MFD 통합 이후 변경 (2026-11-26 ~ 11-27)
 
 ### 통합
@@ -100,6 +114,7 @@ ckpt-prep-stack은 Jeppesen Aviator OFP(90+ 페이지 PDF)를 브라우저에서
 
 ### 🛠️ MEL/CDL
 - ACFT IDENT를 OFP 기번으로 표시 (2026-06-27)
+- 대한항공 OFP의 `_380` 접미사 MEL 번호 인식 (2026-12-20)
 
 ### 🧑‍✈️ CKPT/CABIN BRIEFING (2026-07-01 신설)
 - Joint Briefing Item 체크리스트 기반 탭: FLT INFO · WX INFO · SECURITY · EMERG PROC · CREW COORD
