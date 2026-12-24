@@ -10,13 +10,16 @@ FAA Holdover Time Guidelines Winter 2026-2027 (Original Issue Aug 11, 2026)를 �
 | 유체 | 근거 표 |
 |---|---|
 | Type IV Kilfrost ABC-S Plus 100/0, 75/25, 50/50 | Table 43, Adj-43 (Flap/Slat DN, 76%) |
+| Type IV Dow UCAR™ FLIGHTGUARD™ AD-49 100/0 (75/25·50/50 Dilution Not Applicable) | Table 38, Adj-38 (Flap/Slat DN, 76%) |
 | Type I Aluminum / Composite | Table 2/3, Adj-2/3 |
 | Active Frost | Table 1, Adj-1 |
-| Ice Pellets / Small Hail Allowance Time (100/0) | Table 56, Adj-55 |
+| Ice Pellets / Small Hail Allowance Time (100/0) | Table 56, Adj-55 (두 Type IV 유체 모두 Table 53에서 validated) |
 | 눈 강도(시정 기준, 주간/야간) | Table 57 |
-| LOUT | Table 61 |
+| LOUT | Table 61 (ABC-S Plus −28/−14.5/−3.5 °C, AD-49 100/0 −26 °C, high speed) |
 
-아직 없는 것: statute mile 시정 입력, 다른 유체 브랜드.
+DATA 2/2에 Type I UCAR™ PG ADF(Table 58)의 LOUT을 참고로 적었습니다. Type I HOT는 유체와 관계없이 Table 2/3 generic 값입니다.
+
+아직 없는 것: statute mile 시정 입력, 그 밖의 유체 브랜드.
 
 ## 파일 구성
 
@@ -43,6 +46,7 @@ node tests/hot_cases.js       # 마지막 줄이 "fail 0 errors []" 이면 통�
 - Table 43, Table 2/3 값을 FAA 원문 텍스트와 줄 단위로 대조했습니다.
 - Appendix A 값은 표준 HOT × 0.76 반올림과 비교했습니다. Adj-43은 136개 중 129개가 일치하고, 나머지 7개는 모두 3:00 상한입니다. Type I은 112/112, Adj-55는 29/29 일치합니다.
 - FAA docx 파일에서 따로 뽑은 표와도 대조했습니다(Table 43 90/90칸, Type I 72/72칸).
+- AD-49 (2026-12-24): `tools/t4parse.py`로 Table 38·Adj-38을 뽑았습니다. 같은 파서가 Table 43·Adj-43을 `abcs_data.json`과 똑같이 뽑는 것을 먼저 확인했습니다. Table 38은 같은 유체인 ABAX ECOWING AD-49(Table 21·Adj-21)와 모든 칸이 같고, Adj-38은 76% 반올림과 72칸 일치(나머지 4칸은 3:00 상한)입니다. 51쪽·A-46쪽 원문 그림과도 눈으로 대조했습니다.
 
 `tools/` 스크립트는 FAA 문서의 텍스트 파일 경로를 첫 번째 인자로 받습니다. 원문은 FAA 사이트에서 받을 수 있습니다:
 https://www.faa.gov/other_visit/aviation_industry/airline_operators/airline_safety/deicing/FAA-2026-27_Holdover_Tables.pdf

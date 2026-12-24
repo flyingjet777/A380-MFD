@@ -11,7 +11,7 @@
 | 웹앱 | https://flyingjet777.github.io/A380-MFD/ (GitHub Pages, main / root) |
 | 브랜치 | **main 하나만 사용** (dev는 2026-11-27 삭제) |
 | 홈 화면 | 이름 "A380 MFD", 아이콘 `icon.svg` → PNG 3종 |
-| 캐시 버전 | `app.js?v=122`, `index.css?v=64`, service worker `a380-mfd-v69` (2026-12-20 기준, 배포마다 함께 올릴 것) |
+| 캐시 버전 | `app.js?v=122`, `index.css?v=64`, service worker `a380-mfd-v70` (2026-12-24 feat/hot-ad49 기준, 배포마다 함께 올릴 것) |
 
 ### 구조
 - 상단 버튼: ACTIVE · **X-WIND**(`#btn-xwind`) · **FAA HOT**(`#btn-hot`) · MEMO
@@ -26,6 +26,12 @@
 - 저장된 노트 이전은 `a380mfd_*` localStorage 플래그로 한 번만 실행. 같은 방식으로 추가할 것
 - `hot/`은 원본 FAA-HOT과 다름: 라벨 `EXPIRE`, 책임 문구 항상 한 줄 슬라이딩(동작 줄이기 무시), CDU 아래 `.ref` 설명 상자 숨김. HOT 수치·로직은 변경 금지
 - `xwind/`는 원본과 파일 동일 유지
+
+### HOT에 AD-49 추가 (2026-12-24, 브랜치 feat/hot-ad49)
+- 기장님 요청(JFK COAD04/26의 제빙액)으로 `hot/`에 Dow UCAR FLIGHTGUARD AD-49 Type IV 추가: Table 38·Adj-38, PG, 100/0만, LOUT −26 °C. L1 순환: ABC-S 100/0 → 75/25 → 50/50 → AD-49 100/0 → Type I ALUM → COMP
+- ABC-S Plus 수치·로직은 그대로. DATA 페이지는 2쪽(R6 MORE>, L6 RETURN)
+- 데이터: `hot/data/ad49_data.json` (`hot/tools/t4parse.py`로 -layout 텍스트에서 추출)
+- 캐시: service worker `a380-mfd-v70`
 
 ### MEL/CDL 파싱 (2026-12-20)
 - `parseMelCdlItems()`가 DISPATCH RELEASE의 MEL/CDL 줄을 읽음. 대한항공 OFP의 `- MEL 23-75-03A_380 :` 형식 지원(표시 번호에서 `_380` 제거). 실제 OFP는 공개 레포에 넣지 않음

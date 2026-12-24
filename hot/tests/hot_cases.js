@@ -38,6 +38,20 @@ const { chromium } = require('playwright');
     ['IAL',null,-3,'PL0',null,false,'AUTO',false,'NONE'],
     ['IV','100/0',-7,'PL10',null,false,'AUTO',false,'AT7'],
     ['IV','100/0',5,'PL12',null,false,'AUTO',true,'AT8'],
+    // Dow UCAR FLIGHTGUARD AD-49 (Table 38 / Adj-38, LOUT -26)
+    ['AD49','100/0',-5,'SN',1600,false,'AUTO',false,'1:30-2:55'],
+    ['AD49','100/0',2,'FZFG',null,false,'AUTO',false,'3:20-4:00'],
+    ['AD49','100/0',-12,'FZDZ',null,false,'AUTO',false,'NONE'],
+    ['AD49','100/0',-9,'LFZRA',null,false,'AUTO',false,'0:20-0:25'],
+    ['AD49','100/0',-26,'SN',null,false,'L',false,'0:02-0:07'],
+    ['AD49','100/0',-27,'FZFG',null,false,'AUTO',false,'NONE'],
+    ['AD49','100/0',-3,'FZFG',null,false,'AUTO',true,'2:32-3:02'],
+    ['AD49','100/0',3,'SNRA',1600,false,'AUTO',false,'1:00-1:25'],
+    ['AD49','100/0',2,'RCSW',null,false,'AUTO',false,'0:10-1:55'],
+    ['AD49','100/0',-16,'SN',null,false,'M',false,'0:02-0:09'],
+    ['AD49','100/0',-10,'SN',null,false,'VL',true,'1:50-2:17'],
+    ['AD49','100/0',-3,'FROST',null,false,'AUTO',false,'12:00'],
+    ['AD49','100/0',-3,'PL0',null,false,'AUTO',false,'AT50'],
   ];
   let fail=0;
   for (const [fl,conc,oat,wx,vis,night,im,adj,exp] of cases) {
@@ -52,7 +66,7 @@ const { chromium } = require('playwright');
   await p.click('[data-fn="WX"]'); await p.screenshot({path:'shot_wx2.png'}); await p.click('#lsk-R5'); await p.screenshot({path:'shot_pl.png'}); await p.screenshot({path:'shot_pl.png'});
   await p.click('#lsk-R6'); await p.click('#lsk-L1'); await p.screenshot({path:'shot_pl_main.png'});
   // L1 cycle test
-  const seq=[]; for (let i=0;i<5;i++){ await p.click('#lsk-L1'); seq.push(await p.evaluate(()=>window.__hot.S.fluid+' '+window.__hot.S.conc)); }
+  const seq=[]; for (let i=0;i<6;i++){ await p.click('#lsk-L1'); seq.push(await p.evaluate(()=>window.__hot.S.fluid+' '+window.__hot.S.conc)); }
   console.log('L1 cycle', seq.join(' | '));
   console.log('fail',fail,'errors',errs); await b.close();
 })();

@@ -20,6 +20,7 @@ abcs = load("abcs_data.json")
 cautions = load("cautions.json")
 typei = load("typei_data.json")
 at = load("at_data.json")
+ad49 = load("ad49_data.json")
 
 # Type I frost HOTs (Table 2/3 and Adj-2/3). The docx merge covers every OAT band.
 typei["frost"] = {"IAL": ["0:45", "0:34"], "ICOMP": ["0:35", "0:27"]}
@@ -29,7 +30,8 @@ page = (template
         .replace("__DATA__", dump(abcs))
         .replace("__CAUTIONS__", dump({k: cautions[k] for k in ["9", "11", "32", "66"]}))
         .replace("__TYPEI__", dump(typei))
-        .replace("__AT__", dump(at)))
+        .replace("__AT__", dump(at))
+        .replace("__AD49__", dump(ad49)))
 
 html = ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
