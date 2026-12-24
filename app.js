@@ -247,83 +247,116 @@ function getArrivalDay(depDay, depTime, arrTime) {
     return String(arrDay).padStart(2, '0');
 }
 
+// ── TAF 유효 예보 판정 (DEP/ARR/ALTN/ENRTE 공용) ─────────────────
+// TAF의 "일(dd)"을 출발일 기준 연속 일수로 변환 (월말·월초 넘김 처리: 31일 출발이면 01일 → 32)
+function normalizeTafDay(day, depDay) {
+    const m = (flightData.flightDate || '').match(/^(\d{4})-(\d{2})-\d{2}$/);
+    const now = new Date();
+    const year = m ? parseInt(m[1], 10) : now.getUTCFullYear();
+    const month = m ? parseInt(m[2], 10) : now.getUTCMonth() + 1;   // 1~12
+    if (day < depDay - 15) return day + new Date(Date.UTC(year, month, 0)).getUTCDate();      // 다음 달
+    if (day > depDay + 15) return day - new Date(Date.UTC(year, month - 1, 0)).getUTCDate();  // 지난 달
+    return day;
+}
+
+// 한 공항의 TAF 줄들 중 [fromMin, toMin] 시간대에 해당하는 줄 번호(Set)를 반환.
+//  - 주 기상(primary): 첫 줄 또는 가장 최근 FM. 다음 FM이 시작될 때까지 유효하며 항상 포함
+//  - BECMG: 시작된 뒤부터 포함. 바람·시정·구름을 모두 새로 준 BECMG가 완료되면 이전 주 기상은 제외
+//  - TEMPO / INTER / PROB: 표기된 기간에 걸릴 때만 "추가로" 포함
+//  - TAF 유효시간 밖이면 아무 줄도 포함하지 않음
+function findActiveTafLines(lines, depDay, fromMin, toMin) {
+    const active = new Set();
+    const text = lines.join('\n');
+    const toMinutes = (dd, hh, mm = '0') =>
+        normalizeTafDay(parseInt(dd, 10), depDay) * 1440 + parseInt(hh, 10) * 60 + parseInt(mm, 10);
+
+    // 줄바꿈 위치와 무관하게 변화군(FM/BECMG/TEMPO/INTER/PROB) 단위로 나눔
+    const markers = [...text.matchAll(/\b(?:FM\s?\d{6}|BECMG|TEMPO|INTER|PROB\s?\d{2}(?:\s+(?:TEMPO|INTER))?|RMK)\b/gi)];
+    const starts = [0, ...markers.map(m => m.index).filter(idx => idx > 0)];
+    const groups = starts.map((startIdx, i) => {
+        const body = text.slice(startIdx, starts[i + 1]).trimEnd();
+        const firstLine = text.slice(0, startIdx).split('\n').length - 1;
+        const group = { body, firstLine, lastLine: firstLine + body.split('\n').length - 1, start: null, end: null };
+        const fm = body.match(/^FM\s?(\d{2})(\d{2})(\d{2})/i);
+        const period = body.match(/\b(\d{2})(\d{2})\/(\d{2})(\d{2})\b/);
+        if (fm) {
+            group.type = 'FM';
+            group.start = toMinutes(fm[1], fm[2], fm[3]);
+        } else {
+            const word = body.match(/^(BECMG|TEMPO|INTER|PROB|RMK)/i);
+            group.type = word ? word[1].toUpperCase() : 'MAIN';
+            if (period) {
+                group.start = toMinutes(period[1], period[2]);
+                group.end = toMinutes(period[3], period[4]);
+            }
+        }
+        return group;
+    });
+    const mark = g => { for (let n = g.firstLine; n <= g.lastLine; n++) active.add(n); };
+
+    const main = groups.find(g => g.type === 'MAIN');
+    const validFrom = main && main.start !== null ? main.start : -Infinity;
+    const validTo = main && main.end !== null ? main.end : Infinity;
+    if (toMin < validFrom || fromMin > validTo) return active;
+
+    // 1) 주 기상
+    const bases = groups.filter(g => g.type === 'MAIN' || g.type === 'FM')
+        .map(g => ({ g, from: g.type === 'MAIN' ? validFrom : g.start }))
+        .sort((a, b) => a.from - b.from);
+    const becmgs = groups.filter(g => g.type === 'BECMG' && g.start !== null)
+        .sort((a, b) => a.start - b.start);
+    const isFullForecast = body => {
+        const wx = body.replace(/\b\d{4}\/\d{4}\b/, '');
+        return /\b(?:\d{3}|VRB)P?\d{2,3}(?:G\d{2,3})?(?:KT|MPS)\b/i.test(wx) &&
+               /\bCAVOK\b|\b\d{4}\b|\dSM\b/i.test(wx) &&
+               /\bCAVOK\b|\b(?:FEW|SCT|BKN|OVC|VV)\d{3}|\b(?:NSC|SKC|CLR)\b/i.test(wx);
+    };
+    bases.forEach((base, i) => {
+        const until = i + 1 < bases.length ? bases[i + 1].from : Infinity;
+        if (base.from > toMin || until <= fromMin) return;
+        let chain = [base.g];
+        becmgs.filter(b => b.start >= base.from && b.start < until && b.start <= toMin).forEach(b => {
+            if (b.end <= fromMin && isFullForecast(b.body)) chain = [];
+            chain.push(b);
+        });
+        chain.forEach(mark);
+    });
+
+    // 2) 일시적 기상
+    groups.filter(g => ['TEMPO', 'INTER', 'PROB'].includes(g.type) && g.start !== null)
+        .filter(g => g.start <= toMin && g.end >= fromMin)
+        .forEach(mark);
+
+    return active;
+}
+
 function parseTafLines(lines, targetDay, targetTime) {
     if (!targetDay || !targetTime) {
         return lines.map(line => ({ text: line, highlight: false }));
     }
     
     const [tHour, tMin] = targetTime.split(':').map(Number);
-    const targetVal = parseInt(targetDay, 10) * 2400 + tHour * 100 + tMin;
+    const depDay = parseInt(flightData.flightDay || '08', 10);
+    const targetVal = parseInt(targetDay, 10) * 1440 + tHour * 60 + tMin;
     
     // Group lines into airport blocks
     const blocks = [];
-    let currentBlock = null;
-    
     lines.forEach((lineText) => {
         const line = lineText.trim();
-        if (line.startsWith('TAF') || line.match(/^[A-Z]{4}\s+\d{6}Z\s+\d{4}\/\d{4}\b/i)) {
-            if (currentBlock) {
-                blocks.push(currentBlock);
-            }
-            currentBlock = { lines: [] };
-        }
-        if (!currentBlock) {
-            currentBlock = { lines: [] };
-        }
-        currentBlock.lines.push(lineText);
+        const isNewTaf = line.startsWith('TAF') || line.match(/^[A-Z]{4}\s+\d{6}Z\s+\d{4}\/\d{4}\b/i);
+        if (isNewTaf || blocks.length === 0) blocks.push([]);
+        blocks[blocks.length - 1].push(lineText);
     });
-    if (currentBlock) {
-        blocks.push(currentBlock);
-    }
     
     const processedLines = [];
-    
-    blocks.forEach((block, blockIdx) => {
-        const blockLines = block.lines;
-        let candidates = [];
-        
-        blockLines.forEach((line, idx) => {
-            let val = null;
-            
-            // Match FMddhhmm
-            const fmMatch = line.match(/\bFM(\d{2})(\d{2})(\d{2})\b/i);
-            if (fmMatch) {
-                val = parseInt(fmMatch[1], 10) * 2400 + parseInt(fmMatch[2], 10) * 100 + parseInt(fmMatch[3], 10);
-            } else {
-                // Match BECMG ddhh/ddhh or TEMPO ddhh/ddhh
-                const periodMatch = line.match(/\b(?:BECMG|TEMPO)\s+(\d{2})(\d{2})\/(\d{2})(\d{2})\b/i);
-                if (periodMatch) {
-                    val = parseInt(periodMatch[1], 10) * 2400 + parseInt(periodMatch[2], 10) * 100;
-                } else {
-                    // Match main TAF validity, e.g. ddhh/ddhh
-                    const tafMatch = line.match(/\b(?:TAF\s+)?(?:[A-Z]{4}\s+\d{6}Z\s+)?(\d{2})(\d{2})\/(\d{2})(\d{2})\b/i);
-                    if (tafMatch) {
-                        val = parseInt(tafMatch[1], 10) * 2400 + parseInt(tafMatch[2], 10) * 100;
-                    }
-                }
-            }
-            
-            if (val !== null && val <= targetVal) {
-                candidates.push({ idx, val });
-            }
-        });
-        
-        let highlightIdx = -1;
-        if (candidates.length > 0) {
-            candidates.sort((a, b) => b.val - a.val);
-            highlightIdx = candidates[0].idx;
-        }
-        
+    blocks.forEach((blockLines, blockIdx) => {
         // Add blank line separation between airport blocks
         if (blockIdx > 0) {
             processedLines.push({ isBlank: true, text: '', highlight: false });
         }
-        
+        const active = findActiveTafLines(blockLines, depDay, targetVal, targetVal);
         blockLines.forEach((line, idx) => {
-            processedLines.push({
-                text: line,
-                highlight: idx === highlightIdx
-            });
+            processedLines.push({ text: line, highlight: active.has(idx) });
         });
     });
     
@@ -470,20 +503,13 @@ function parseTafLinesWithWindow(rawLines, windowHours, allowedIcaos = null) {
     const result = rawLines.map(line => ({ text: line, highlight: false }));
     const depDay = parseInt(flightData.flightDay || '08', 10);
     
-    function parseDay(dayStr) {
-        const d = parseInt(dayStr, 10);
-        if (depDay >= 28 && d <= 5) return d + 30;
-        if (depDay <= 5 && d >= 25) return d - 30;
-        return d;
-    }
-    
     airportBlocks.forEach(block => {
         if (allowedIcaos && block.icao && !allowedIcaos.includes(block.icao)) return;
         const lines = block.lines;
         if (lines.length === 0) return;
         
         const etaInfo = getAirportEta(block.icao || flightData.to);
-        const targetDayVal = parseDay(etaInfo.day);
+        const targetDayVal = parseInt(etaInfo.day, 10);  // 출발일 기준 연속 일수
         const [tHour, tMin] = etaInfo.time.split(':').map(Number);
         const targetMin = targetDayVal * 1440 + tHour * 60 + tMin;
         
@@ -491,118 +517,9 @@ function parseTafLinesWithWindow(rawLines, windowHours, allowedIcaos = null) {
         const etaStart = targetMin - windowMin;
         const etaEnd = targetMin + windowMin;
         
-        let tStart = null;
-        let tEnd = null;
-        
-        const firstLine = lines[0].text;
-        const tafMatch = firstLine.match(/\bTAF\s+(?:AMD\s+|COR\s+)?([A-Z]{4})\s+\d{6}Z\s+(\d{2})(\d{2})\/(\d{2})(\d{2})\b/i) ||
-                         firstLine.match(/\b([A-Z]{4})\s+\d{6}Z\s+(\d{2})(\d{2})\/(\d{2})(\d{2})\b/i);
-        if (tafMatch) {
-            const startDay = parseDay(tafMatch[2]);
-            const startHour = parseInt(tafMatch[3], 10);
-            const endDay = parseDay(tafMatch[4]);
-            const endHour = parseInt(tafMatch[5], 10);
-            tStart = startDay * 1440 + startHour * 60;
-            tEnd = endDay * 1440 + endHour * 60;
-        } else {
-            tStart = depDay * 1440;
-            tEnd = (depDay + 2) * 1440;
-        }
-        
-        const parsedLines = lines.map((item, idx) => {
-            const line = item.text.trim();
-            let type = 'MAIN';
-            let start = null;
-            let end = null;
-            
-            const fmMatch = line.match(/\bFM(\d{2})(\d{2})(\d{2})\b/i);
-            if (fmMatch) {
-                type = 'FM';
-                const day = parseDay(fmMatch[1]);
-                const hour = parseInt(fmMatch[2], 10);
-                const min = parseInt(fmMatch[3], 10);
-                start = day * 1440 + hour * 60 + min;
-            } else {
-                const becmgMatch = line.match(/\bBECMG\s+(\d{2})(\d{2})\/(\d{2})(\d{2})\b/i);
-                if (becmgMatch) {
-                    type = 'BECMG';
-                    const day1 = parseDay(becmgMatch[1]);
-                    const hour1 = parseInt(becmgMatch[2], 10);
-                    start = day1 * 1440 + hour1 * 60;
-                } else {
-                    const tempoMatch = line.match(/\bTEMPO\s+(\d{2})(\d{2})\/(\d{2})(\d{2})\b/i);
-                    if (tempoMatch) {
-                        type = 'TEMPO';
-                        const day1 = parseDay(tempoMatch[1]);
-                        const hour1 = parseInt(tempoMatch[2], 10);
-                        const day2 = parseDay(tempoMatch[3]);
-                        const hour2 = parseInt(tempoMatch[4], 10);
-                        start = day1 * 1440 + hour1 * 60;
-                        end = day2 * 1440 + hour2 * 60;
-                    } else {
-                        const probMatch = line.match(/\bPROB\d{2}\s+(\d{2})(\d{2})\/(\d{2})(\d{2})\b/i);
-                        if (probMatch) {
-                            type = 'PROB';
-                            const day1 = parseDay(probMatch[1]);
-                            const hour1 = parseInt(probMatch[2], 10);
-                            const day2 = parseDay(probMatch[3]);
-                            const hour2 = parseInt(probMatch[4], 10);
-                            start = day1 * 1440 + hour1 * 60;
-                            end = day2 * 1440 + hour2 * 60;
-                        }
-                    }
-                }
-            }
-            
-            return { originalIndex: item.originalIndex, type, start, end, idx };
-        });
-        
-        const persistent = parsedLines.filter(l => l.type === 'MAIN' || l.type === 'FM' || l.type === 'BECMG');
-        const startLines = persistent.filter(l => l.start !== null || l.idx === 0);
-        if (startLines.length > 0 && startLines[0].start === null) {
-            startLines[0].start = tStart;
-        }
-        startLines.sort((a, b) => a.start - b.start);
-        
-        for (let i = 0; i < startLines.length; i++) {
-            const current = startLines[i];
-            const next = startLines[i + 1];
-            current.end = next ? next.start : tEnd;
-        }
-        
-        let lastStartLine = null;
-        parsedLines.forEach(l => {
-            if (l.type === 'MAIN' && l.idx === 0) {
-                l.start = tStart;
-                l.end = startLines[0].end;
-                lastStartLine = l;
-            } else if (l.type === 'FM' || l.type === 'BECMG') {
-                const sl = startLines.find(x => x.idx === l.idx);
-                if (sl) {
-                    l.start = sl.start;
-                    l.end = sl.end;
-                    lastStartLine = l;
-                }
-            } else if (l.type === 'TEMPO' || l.type === 'PROB') {
-                // Keep its own start and end
-            } else {
-                if (lastStartLine) {
-                    l.start = lastStartLine.start;
-                    l.end = lastStartLine.end;
-                    l.type = lastStartLine.type;
-                }
-            }
-        });
-        
-        parsedLines.forEach(l => {
-            const start = l.start;
-            const end = l.end;
-            if (start !== null && end !== null) {
-                const overlaps = (start <= etaEnd && end >= etaStart);
-                if (overlaps) {
-                    result[l.originalIndex].highlight = true;
-                }
-            }
+        const active = findActiveTafLines(lines.map(l => l.text), depDay, etaStart, etaEnd);
+        active.forEach(idx => {
+            result[lines[idx].originalIndex].highlight = true;
         });
     });
     
@@ -1956,6 +1873,7 @@ let melCdlData = [];
 let depArrWxScrollIndex = 0;
 let activeDepArrWxTab = 'DEP'; // 'DEP', 'ARR', or 'ATIS'
 let atisScrollIndex = 0;
+const DEP_ARR_WX_ROWS = 8;   // METAR 행 + 긴 TAF 줄바꿈 고려해 8행 (RETURN 잘림 방지)
 
 // --- NOTAM Page Data ---
 let depArrNotamScrollIndex = 0;
@@ -2811,8 +2729,8 @@ function getDepArrWxTableHTML() {
 
     // ── TAF (OFP 원문) ────────────────────────────────────────────
     const tafData = parseTafLines(rawLines, targetDay, targetTime);
-    for (let i = 0; i < 8; i++) {   // METAR 행 + 긴 TAF 줄바꿈 고려해 8행으로 축소(RETURN 잘림 방지)
-        const item = tafData[i];
+    for (let i = 0; i < DEP_ARR_WX_ROWS; i++) {
+        const item = tafData[depArrWxScrollIndex + i];
         if (!item) {
             html += `<tr style="height: 24px;"><td style="padding: 2px 4px;"></td></tr>`;
             continue;
@@ -2925,6 +2843,12 @@ function getEnrteWxTableHTML() {
     return html;
 }
 
+// 현재 DEP/ARR 탭 TAF의 마지막 페이지 시작 줄 (8줄을 넘는 TAF는 ▼▼/▲▲로 넘겨 봄)
+function getDepArrWxMaxScroll() {
+    const raw = (activeDepArrWxTab === 'DEP' ? flightData.depWeatherRaw : flightData.arrWeatherRaw) || [];
+    return Math.max(0, parseTafLines(raw, '', '').length - DEP_ARR_WX_ROWS);
+}
+
 function renderDepArrWxPage() {
     resetTitleBar();
     pageTitleText.textContent = 'ACTIVE/DEP/ARR WX';
@@ -2987,10 +2911,10 @@ function renderDepArrWxPage() {
             </tbody>
         </table>
 
-        <!-- Table Vertical Scroll Navigation (ATIS 탭만 활성화 — 텍스트가 길어 스크롤 필요) -->
-        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; ${isAtisActive ? '' : 'visibility: hidden;'} height: 28px;">
-            <button class="fms-btn-grey" id="btn-atis-scroll-down" style="width: 38px; height: 28px; font-size: 0.65rem; padding: 2px;">▼▼</button>
-            <button class="fms-btn-grey" id="btn-atis-scroll-up" style="width: 38px; height: 28px; font-size: 0.65rem; padding: 2px;">▲▲</button>
+        <!-- Table Vertical Scroll Navigation (ATIS 탭, 또는 TAF가 8줄을 넘을 때 표시) -->
+        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; ${isAtisActive || getDepArrWxMaxScroll() > 0 ? '' : 'visibility: hidden;'} height: 28px;">
+            <button class="fms-btn-grey" id="btn-${isAtisActive ? 'atis' : 'dep-wx'}-scroll-down" style="width: 38px; height: 28px; font-size: 0.65rem; padding: 2px;">▼▼</button>
+            <button class="fms-btn-grey" id="btn-${isAtisActive ? 'atis' : 'dep-wx'}-scroll-up" style="width: 38px; height: 28px; font-size: 0.65rem; padding: 2px;">▲▲</button>
         </div>
 
         <!-- Bottom Actions Row -->
@@ -4804,6 +4728,7 @@ document.body.addEventListener('click', (e) => {
         activeMelCdlTab = 'MEL';
         activeDepArrWxTab = 'DEP';
         atisScrollIndex = 0;
+        depArrWxScrollIndex = 0;
         activeDepArrNotamTab = 'DEP';
         activeEnrteNotamTab = 'ALTN';
         activeEnrteWxTab = 'ALTN';
@@ -4923,8 +4848,7 @@ document.body.addEventListener('click', (e) => {
 
     // Scroll down click for DEP WX Table
     if (e.target.closest('#btn-dep-wx-scroll-down')) {
-        const maxScroll = Math.max(0, depArrWxData.length - 13);
-        depArrWxScrollIndex = Math.min(depArrWxScrollIndex + 13, maxScroll);
+        depArrWxScrollIndex = Math.min(depArrWxScrollIndex + DEP_ARR_WX_ROWS, getDepArrWxMaxScroll());
         const tbody = document.querySelector('.mel-cdl-table tbody');
         if (tbody) tbody.innerHTML = getDepArrWxTableHTML();
     }
@@ -4932,7 +4856,7 @@ document.body.addEventListener('click', (e) => {
     // Scroll up click for DEP WX Table
     if (e.target.closest('#btn-dep-wx-scroll-up')) {
         if (depArrWxScrollIndex > 0) {
-            depArrWxScrollIndex = Math.max(0, depArrWxScrollIndex - 13);
+            depArrWxScrollIndex = Math.max(0, depArrWxScrollIndex - DEP_ARR_WX_ROWS);
             const tbody = document.querySelector('.mel-cdl-table tbody');
             if (tbody) tbody.innerHTML = getDepArrWxTableHTML();
         }
@@ -4971,12 +4895,14 @@ document.body.addEventListener('click', (e) => {
     // Toggle DEP/ARR WX tab
     if (e.target.closest('#tab-dep-arr-wx-active')) {
         activeDepArrWxTab = 'DEP';
+        depArrWxScrollIndex = 0;
         renderDepArrWxPage();
     }
 
     // Toggle DEP/ARR WX Crew Defer tab
     if (e.target.closest('#tab-dep-arr-wx-crew')) {
         activeDepArrWxTab = 'ARR';
+        depArrWxScrollIndex = 0;
         renderDepArrWxPage();
     }
 
