@@ -18,10 +18,26 @@
 |---|---|---|
 | ACTIVE | OFP 파싱, INIT, RTE SUMMARY, WX, NOTAM, FUEL&LOAD, STEP ALT/WIND, CABIN BRIEFING | ckpt-prep-stack |
 | X-WIND | A380 이륙 측풍·배풍 판정 (`xwind/`) | A380-Xwind |
-| FAA HOT | FAA 2026-27 Holdover Time, Kilfrost ABC-S Plus·Type I (`hot/`) | FAA-HOT |
+| FAA HOT | FAA 2026-27 Holdover Time, Kilfrost ABC-S Plus·Dow UCAR FLIGHTGUARD AD-49·Type I (`hot/`) | FAA-HOT |
 | MEMO | NOTEPAD / DRAWPAD | ckpt-prep-stack |
 
 이 저장소는 2026-11-26 `ckpt-prep-stack`(2026-07-20 main 기준)을 바탕으로 `A380-Xwind`, `FAA-HOT`를 합쳐 만들었습니다. 원본 세 레포는 수정하지 않았습니다.
+
+---
+
+## 🆕 2026-12-24 업데이트
+
+### FAA HOT — Dow UCAR FLIGHTGUARD AD-49 (Type IV) 추가
+- JFK 등에서 쓰는 Dow UCAR™ FLIGHTGUARD™ AD-49를 선택 가능 (L1 순환: ABC-S 100/0 → 75/25 → 50/50 → **AD-49 100/0** → Type I ALUM → COMP)
+- 근거: FAA HOT Guidelines Winter 2026-2027 Table 38, Flap/Slat DN은 Adj-38 (76%)
+- AD-49는 100/0만 있음 (75/25·50/50은 Dilution Not Applicable). LOUT −26 °C (Table 61, high speed)
+- Ice pellets·small hail Allowance Time(Table 56/Adj-55)은 AD-49도 적용 (Table 53 validated)
+- DATA 페이지 2쪽: 두 Type IV 유체 정보, Type I UCAR™ PG ADF LOUT 참고값 (Table 58)
+- Kilfrost ABC-S Plus 수치와 계산은 그대로
+
+### WX — TAF를 ETA 기준으로 표시
+- ETA 시점의 주 기상(FM/BECMG)과 그 시간대에 걸리는 TEMPO/INTER/PROB를 함께 표시
+- 8줄이 넘는 TAF는 ▼▼/▲▲로 넘겨 봄
 
 ---
 
