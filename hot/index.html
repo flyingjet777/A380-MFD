@@ -70,7 +70,7 @@ body {
 .cyan { color: var(--cyan); } .green { color: var(--green); } .amber { color: var(--amber); }
 .red { color: var(--red); } .dim { color: var(--dim); } .white { color: var(--label); }
 .small { font-size: .78em; } .tight { font-size: .92em; } .lt { margin-right: -.12em; }
-.cont { font-size: 1.096em; letter-spacing: 0; padding-left: 1.2em; } /* wrapped INFO note: same size as .dat .small */
+.cont { font-size: 1.096em; letter-spacing: 0; } /* wrapped INFO note: same size as .dat .small */
 .big { font-size: 1.22em; font-weight: 700; letter-spacing: .02em; }
 .boxes { display: inline-flex; gap: .08em; vertical-align: middle; }
 .boxes i { width: .52em; height: .82em; border: .1em solid var(--amber); display: inline-block; }
@@ -376,6 +376,7 @@ function pagePl() {
   rows.push(["", ""], [t("<RETURN", "white"), t("MORE>", "white")]);
   return { title: ln("ttl", "", t((S.plPage + 1) + "/" + pages, "white small"), "TYPE IV PG FLUIDS"), rows };
 }
+const INFO_PER = 5;
 function infoLines() {
   const R = compute(), out = [];
   out.push(["SOURCE", isIV() ? "CONC/LOUT" : "FLUID"], [t("TABLE " + R.src.replace(/^T/,""), "green"), t(isIV() ? S.conc + " " + lout() + "C" : (S.fluid === "IAL" ? "TYPE I ALUM" : "TYPE I COMP"), "green")]);
@@ -386,14 +387,17 @@ function infoLines() {
   const notes = [...crit, ...R.info], cls = i => i < crit.length ? "red small" : "amber small";
   if (S.adj) notes.push("FLAP/SLAT DN: 76% HOT (APP A)");
   // "\n": one sentence, wrapped onto the label row right below its first line (Captain, 2026-12-27)
-  notes.push("HVY WX/WIND/JET BLAST MAY REDUCE\nBELOW MIN", "DEPARTURE PLANNING ONLY");
+  notes.push("HVY WX/WIND/JET BLAST MAY REDUCE\nBELOW MIN");
   // pairs of [label row, data row, wrapped rest of the note]
   const pairs = []; for (let i = 0; i < out.length; i += 2) pairs.push([out[i], out[i+1]]);
   notes.forEach((n, i) => { const [a, b] = n.split("\n"); pairs.push([[i === 0 ? "NOTES" : "", ""], [t(a, cls(i)), ""], b ? t(b, cls(i).replace("small", "cont")) : ""]); });
+  // last sentence: one blank line below "BELOW MIN" (Captain, 2026-12-27). Keep both sentences on the same page
+  if (pairs.length % INFO_PER === 0) pairs.splice(-1, 0, [["", ""], ["", ""], ""]);
+  pairs.push([["", ""], ["", ""], t("DEPARTURE PLANNING ONLY", "amber cont")]);
   return pairs;
 }
 function pageInfo() {
-  const pairs = infoLines(), per = 5, pages = Math.max(1, Math.ceil(pairs.length / per));
+  const pairs = infoLines(), per = INFO_PER, pages = Math.max(1, Math.ceil(pairs.length / per));
   if (S.infoPage >= pages) S.infoPage = 0;
   const rows = []; let cont = "";
   for (let i = 0; i < per; i++) { const p = pairs[S.infoPage * per + i] || [["",""], ["",""], ""]; rows.push(cont ? [cont, ""] : p[0], p[1]); cont = p[2] || ""; }
