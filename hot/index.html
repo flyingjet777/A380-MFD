@@ -70,7 +70,7 @@ body {
 .cyan { color: var(--cyan); } .green { color: var(--green); } .amber { color: var(--amber); }
 .red { color: var(--red); } .dim { color: var(--dim); } .white { color: var(--label); }
 .small { font-size: .78em; } .tight { font-size: .92em; } .lt { margin-right: -.12em; }
-.cont { font-size: 1.096em; letter-spacing: 0; } /* wrapped INFO note: same size as .dat .small */
+.cont { font-size: 1.096em; letter-spacing: 0; } /* INFO note on a label row: same size as .dat .small */
 .big { font-size: 1.22em; font-weight: 700; letter-spacing: .02em; }
 .boxes { display: inline-flex; gap: .08em; vertical-align: middle; }
 .boxes i { width: .52em; height: .82em; border: .1em solid var(--amber); display: inline-block; }
@@ -234,7 +234,7 @@ function compute() {
       else { R.none = `Type I frost ${v}: Table 1에서 적용 OAT 범위(병합 칸)를 Word판으로 확인 중이라 아직 표시하지 않습니다.`; R.short = "TYPE I FROST: PENDING"; }
       R.msgs.push(["warn","Type I 혼합액의 어는점은 OAT보다 최소 10 °C 낮아야 합니다 (Table 1 Note 2)."]);
       R.msgs.push(["warn","서리 지속 중 OAT가 내려가면, 도포 후 이륙까지 가장 낮았던 OAT의 HOT를 사용합니다 (Table 1 Note 4)."]);
-      R.info.push("COLDEST OAT SINCE APPL (NOTES 4)");
+      R.info.push("IF OAT CHANGES, USE THE HOT FOR THE COLDEST OAT SINCE FLUID APPLICATION (NOTES 4).");
       return R;
     }
     const r = (adj ? D.frostAdj : D.frost).find(r => r.conc === conc && inRange(r.range, oat));
@@ -242,7 +242,7 @@ function compute() {
     else if (oat < -25) { R.none = "−25 °C 미만: No Holdover Time Guidelines Exist (Table 1)"; R.short = "NO HOT BELOW -25C"; }
     else { R.none = `${conc}: 이 OAT의 Active Frost HOT가 Table 1에 없습니다.`; R.short = "NO HOT THIS CONC/OAT"; }
     R.msgs.push(["warn","서리 지속 중 OAT가 내려가면, 도포 후 이륙까지 가장 낮았던 OAT의 HOT를 사용합니다 (Table 1 Note 4)."]);
-    R.info.push("COLDEST OAT SINCE APPL (NOTES 4)");
+    R.info.push("IF OAT CHANGES, USE THE HOT FOR THE COLDEST OAT SINCE FLUID APPLICATION (NOTES 4).");
     return R;
   }
   if (wx === "PL") {
@@ -258,17 +258,17 @@ function compute() {
     R.msgs.push(["warn", "강수가 Allowance Time 만료 전에 그치고 다시 오지 않으면, 도포 시작 후 90분까지 이륙 가능합니다. 단, PL에 비·이슬비·어는비 등이 섞인 조건에서는 그 90분 동안 OAT가 내려가면 이륙할 수 없습니다 (Note 2)."]);
     R.msgs.push(["warn", ci >= 3 ? "−10 °C 미만 칸은 rotation speed 115 kt 이상 항공기에만 적용 (Note 5)." : "rotation speed 100 kt 이상 항공기에만 적용 (Note 1·4)."]);
     if (S.pl === 8 || S.pl === 9) R.msgs.push(["warn","METAR에 small hail 강도 표기가 없으면 moderate ice pellets AT를 사용합니다 (Note 8)."]);
-    if (AT_NO_OAT_DROP.includes(S.pl)) R.crit.push("NOTES 2: IF OAT DECREASES", "IN 90 MIN = NO TAKEOFF");
-    R.info.push("STOPS BEFORE AT: TO 90 MIN", "FROM START (NOTES 2)", "AT NOT EXTENDABLE BY INSP");
+    if (AT_NO_OAT_DROP.includes(S.pl)) R.crit.push("NOTES 2: IF OAT DECREASES DURING THE 90 MINUTES, TAKEOFF IS NOT PERMITTED.");
+    R.info.push("IF PRECIPITATION STOPS BEFORE THE ALLOWANCE TIME EXPIRES AND DOES NOT RESTART, TAKEOFF IS ALLOWED UP TO 90 MINUTES AFTER START OF FLUID APPLICATION (NOTES 2).", "ALLOWANCE TIME CANNOT BE EXTENDED BY INSPECTION.");
     return R;
   }
   if (wx === "OTHER" && isI()) {
     R.none = "HOT 없음 (Other 조건, Table 2/3 Note 11). Allowance Time은 Type III/IV(100/0)에만 있습니다 (Table 53 Note 1).";
-    R.short = "NO HOT (TYPE I)"; R.crit.push(`NOTES ${nn("other")}: NO HOT FOR THIS WX`); return R;
+    R.short = "NO HOT (TYPE I)"; R.crit.push(`NOTES ${nn("other")}: NO HOT FOR THIS WEATHER CONDITION.`); return R;
   }
   if (wx === "OTHER") {
     R.none = "HOT 없음 (Other: heavy snow, moderate/heavy freezing rain, hail). Ice pellets·small hail은 WX 페이지의 AT TYPE IV PG(R5)를 선택하면 Table 56 Allowance Time을 보여 드립니다.";
-    R.short = "NO HOT"; R.crit.push(`NOTES ${nn("other")}: NO HOT FOR THIS WX`); R.info.push("PL/GS: SELECT AT TYPE IV PG");
+    R.short = "NO HOT"; R.crit.push(`NOTES ${nn("other")}: NO HOT FOR THIS WEATHER CONDITION.`); R.info.push("FOR ICE PELLETS OR SMALL HAIL, SELECT AT TYPE IV PG ON THE WX CONDITION PAGE.");
     return R;
   }
   let inten = null;
@@ -278,27 +278,27 @@ function compute() {
       inten = snowIntensity(S.vis, S.night, oat);
     } else inten = S.intMode;
     R.inten = inten;
-    if (inten === "H") { R.none = "Heavy 강도: HOT 없음 (Table 57 사용 Note)."; R.short = "HEAVY - NO HOT"; R.crit.push(`NOTES ${nn(wx === "SNRA" ? "snra" : "heavy")}: IF HEAVY: NO HOT`); return R; }
+    if (inten === "H") { R.none = "Heavy 강도: HOT 없음 (Table 57 사용 Note)."; R.short = "HEAVY - NO HOT"; R.crit.push(`NOTES ${nn(wx === "SNRA" ? "snra" : "heavy")}: IF HEAVY, NO HOT.`); return R; }
   }
   let col;
   if (wx === "SN") col = {VL:"VLSN", L:"LSN", M:"MSN"}[inten];
   else if (wx === "SNRA") {
     if (inten === "M") col = "MSN_RA";
-    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.crit.push(`NOTES ${nn("snra")}: ${inten === "VL" ? "VERY LT" : "LT"} SN + LT RA OR DZ`, "= USE LT FZ RAIN (-FZRA) HOT", "IF RA IS MOD: DO NOT USE"); R.info.push("MOD SN+RA HOT: MOD SNOW ONLY"); }
+    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.crit.push(`NOTES ${nn("snra")}: FOR ${inten === "VL" ? "VERY LIGHT" : "LIGHT"} SNOW MIXED WITH LIGHT RAIN OR DRIZZLE, USE LIGHT FREEZING RAIN (-FZRA) HOT.`, "IF RAIN IS MODERATE, DO NOT USE THIS HOT."); R.info.push("MODERATE SNOW MIXED WITH RAIN HOT IS FOR MODERATE SNOW ONLY."); }
   } else col = wx;
   R.col = col;
   const rowsSrc = isIV() ? ivRows(adj) : TI[(S.fluid === "IAL" ? "al" : "comp") + (adj ? "Adj" : "")];
   const r = rowsSrc.find(r => (isI() || r.conc === conc) && inRange(r.range, oat));
   R.rowLbl = r ? r.oat : null;
   const v = r ? r.cells[col] : undefined;
-  if (["MSN_RA","RCSW"].includes(col) && oat <= 0) { R.none = `0 °C 이하: 이 조건의 HOT 없음 (Note ${nn("zero")}).`; R.short = "NO HOT AT/BELOW 0C"; R.crit.push(`NOTES ${nn("zero")}: NO HOT AT/BELOW ZERO DEG`); }
-  else if (["FZDZ","LFZRA"].includes(col) && oat < -10) { R.none = isI() ? "−10 °C 미만: 이 조건의 HOT 없음 (Table 2/3 해당 칸 없음)." : "−10 °C 미만: 이 조건의 HOT 없음 (Note 10)."; R.short = "NO HOT BELOW -10C"; if (!isI()) R.crit.push(`NOTES ${nn("m10")}: NO HOT BELOW -10C`); }
+  if (["MSN_RA","RCSW"].includes(col) && oat <= 0) { R.none = `0 °C 이하: 이 조건의 HOT 없음 (Note ${nn("zero")}).`; R.short = "NO HOT AT/BELOW 0C"; R.crit.push(`NOTES ${nn("zero")}: NO HOT AT OR BELOW ZERO DEGREES.`); }
+  else if (["FZDZ","LFZRA"].includes(col) && oat < -10) { R.none = isI() ? "−10 °C 미만: 이 조건의 HOT 없음 (Table 2/3 해당 칸 없음)." : "−10 °C 미만: 이 조건의 HOT 없음 (Note 10)."; R.short = "NO HOT BELOW -10C"; if (!isI()) R.crit.push(`NOTES ${nn("m10")}: NO HOT BELOW -10 DEGREES.`); }
   else if (!r) { R.none = isI() ? "이 OAT에 대한 행이 표에 없습니다." : `${conc}: 이 OAT에 대한 행이 표에 없습니다 (LOUT ${lout()} °C 또는 표 범위 밖).`; R.short = "NO HOT: OAT/LOUT"; }
   else if (v === "N/A") { R.none = "N/A (표 원문 표기)"; R.short = "N/A"; }
   else if (!v) { R.none = "표에 값이 없습니다 (No holdover time guidelines exist)."; R.short = "NO HOT GUIDELINE"; }
-  else { R.hot = v; if (v[2]) { R.msgs.push(["warn", `Note ${v[2]}: ${D.notes[v[2]]}`]); R.crit.push(`NOTES ${v[2]}: NO HOT BELOW -10C`); } }
-  if (isI()) { R.msgs.push(["warn","Type I 혼합액의 어는점은 OAT보다 최소 10 °C 낮아야 하고, LOUT을 지켜야 합니다 (Table 2/3 Note 2·3)."]); R.info.push("FP 10C BELOW OAT (NOTES 2)"); }
-  if (col === "FZDZ") { R.msgs.push(["warn",`Freezing drizzle을 확실히 식별할 수 없으면 Light Freezing Rain HOT 사용 (Note ${nn("fzdz")}).`]); if (R.hot) R.crit.push(`NOTES ${nn("fzdz")}: IF FZDZ UNSURE`, "= USE LT FZ RAIN (-FZRA) HOT"); }
+  else { R.hot = v; if (v[2]) { R.msgs.push(["warn", `Note ${v[2]}: ${D.notes[v[2]]}`]); R.crit.push(`NOTES ${v[2]}: NO HOT BELOW -10 DEGREES.`); } }
+  if (isI()) { R.msgs.push(["warn","Type I 혼합액의 어는점은 OAT보다 최소 10 °C 낮아야 하고, LOUT을 지켜야 합니다 (Table 2/3 Note 2·3)."]); R.info.push("FLUID FREEZING POINT MUST BE AT LEAST 10 DEGREES BELOW OAT (NOTES 2)."); }
+  if (col === "FZDZ") { R.msgs.push(["warn",`Freezing drizzle을 확실히 식별할 수 없으면 Light Freezing Rain HOT 사용 (Note ${nn("fzdz")}).`]); if (R.hot) R.crit.push(`NOTES ${nn("fzdz")}: IF FREEZING DRIZZLE IS NOT POSITIVELY IDENTIFIED, USE LIGHT FREEZING RAIN (-FZRA) HOT.`); }
   return R;
 }
 
@@ -376,32 +376,42 @@ function pagePl() {
   rows.push(["", ""], [t("<RETURN", "white"), t("MORE>", "white")]);
   return { title: ln("ttl", "", t((S.plPage + 1) + "/" + pages, "white small"), "TYPE IV PG FLUIDS"), rows };
 }
-const INFO_PER = 5;
-function infoLines() {
+// INFO: full sentences ending with a period, few abbreviations, as many pages as needed (Captain, 2026-12-27)
+const COL_INFO = {FZFG:"FREEZING FOG", SN_FZFG:"SNOW + FREEZING FOG", VLSN:"VERY LIGHT SNOW", LSN:"LIGHT SNOW", MSN:"MODERATE SNOW", FZDZ:"FREEZING DRIZZLE", LFZRA:"LIGHT FREEZING RAIN", MSN_RA:"MODERATE SNOW + RAIN", RCSW:"RAIN COLDSOAK WING"};
+// main page short text -> INFO sentence, for results without a numbered note
+const SHORT_INFO = {"NO HOT THIS OAT":"NO HOT FOR THIS OAT.", "TYPE I FROST: PENDING":"TYPE I FROST HOT IS NOT AVAILABLE YET.", "NO HOT BELOW -25C":"NO HOT BELOW -25 DEGREES.", "NO HOT THIS CONC/OAT":"NO HOT FOR THIS CONCENTRATION AND OAT.", "NO AT FOR TYPE I":"NO ALLOWANCE TIME FOR TYPE I FLUID.", "AT 100/0 ONLY":"ALLOWANCE TIME IS FOR 100/0 FLUID ONLY.", "NO AT BELOW -22C":"NO ALLOWANCE TIME BELOW -22 DEGREES.", "NO AT THIS OAT":"NO ALLOWANCE TIME FOR THIS CONDITION AT THIS OAT.", "NO HOT BELOW -10C":"NO HOT BELOW -10 DEGREES.", "NO HOT: OAT/LOUT":"NO HOT FOR THIS CONCENTRATION AT THIS OAT. CHECK THE LOWEST OPERATIONAL USE TEMPERATURE (LOUT).", "N/A":"HOT IS NOT APPLICABLE (N/A).", "NO HOT GUIDELINE":"NO HOT GUIDELINE EXISTS FOR THIS CONDITION."};
+const INFO_W = 39; // characters per line
+function wrapNote(s) {
+  const fit = w => s.split(" ").reduce((a, x) => { const k = a.length - 1; if (a[k] && (a[k] + " " + x).length > w) a.push(x); else a[k] = a[k] ? a[k] + " " + x : x; return a; }, [""]);
+  // even out the lines so that no single word is left alone on the last one
+  let best = fit(INFO_W);
+  for (let w = INFO_W - 1; w > 12; w--) { const f = fit(w); if (f.length > best.length || f.some(l => l.length > w)) break; best = f; }
+  return best;
+}
+// each page: up to 11 screen lines (label and data rows in turn) above <RETURN
+function infoPages() {
   const R = compute(), out = [];
-  out.push(["SOURCE", isIV() ? "CONC/LOUT" : "FLUID"], [t("TABLE " + R.src.replace(/^T/,""), "green"), t(isIV() ? S.conc + " " + lout() + "C" : (S.fluid === "IAL" ? "TYPE I ALUM" : "TYPE I COMP"), "green")]);
+  out.push(["SOURCE", isIV() ? "CONCENTRATION/LOUT" : "FLUID"], [t("TABLE " + R.src.replace(/^T/,""), "green"), t(isIV() ? S.conc + " " + lout() + "C" : (S.fluid === "IAL" ? "TYPE I ALUMINUM" : "TYPE I COMPOSITE"), "green")]);
   if (S.wx === "PL") out.push(["CONDITION", "OAT COLUMN"], [t(AT.rows[S.pl].codes[0], "green small"), t(R.atCol >= 0 ? AT_COLS[R.atCol] : "----", "green small")]);
-  else out.push(["OAT ROW", S.wx === "SNRA" ? "HOT COLUMN USED" : "COLUMN"], [t(shortRow(R.rowLbl), "green small"), t(R.col ? COL_CDU[R.col] : (S.wx === "FROST" ? (isI() ? "TYPE I" : "TYPE IV") : "----"), "green small")]);
+  else out.push(["OAT ROW", S.wx === "SNRA" ? "HOT COLUMN USED" : "COLUMN"], [t(shortRow(R.rowLbl), "green small"), t(R.col ? COL_INFO[R.col] : (S.wx === "FROST" ? (isI() ? "TYPE I" : "TYPE IV") : "----"), "green small")]);
   // red: notes that forbid a HOT or switch the HOT column. amber: reference notes
-  const crit = R.crit.length || !R.none ? R.crit : [R.short];
-  const notes = [...crit, ...R.info], cls = i => i < crit.length ? "red small" : "amber small";
-  if (S.adj) notes.push("FLAP/SLAT DN: 76% HOT (APP A)");
-  // "\n": one sentence, wrapped onto the label row right below its first line (Captain, 2026-12-27)
-  notes.push("HVY WX/WIND/JET BLAST MAY REDUCE\nBELOW MIN");
-  // pairs of [label row, data row, wrapped rest of the note]
-  const pairs = []; for (let i = 0; i < out.length; i += 2) pairs.push([out[i], out[i+1]]);
-  notes.forEach((n, i) => { const [a, b] = n.split("\n"); pairs.push([[i === 0 ? "NOTES" : "", ""], [t(a, cls(i)), ""], b ? t(b, cls(i).replace("small", "cont")) : ""]); });
-  // last sentence: one blank line below "BELOW MIN" (Captain, 2026-12-27). Keep both sentences on the same page
-  if (pairs.length % INFO_PER === 0) pairs.splice(-1, 0, [["", ""], ["", ""], ""]);
-  pairs.push([["", ""], ["", ""], t("DEPARTURE PLANNING ONLY", "amber cont")]);
-  return pairs;
+  const crit = R.crit.length || !R.none ? R.crit : [SHORT_INFO[R.short] || R.short + "."];
+  const notes = [...crit.map(x => [x, "red"]), ...R.info.map(x => [x, "amber"])];
+  if (S.adj) notes.push(["FLAPS/SLATS DOWN: 76% OF THE HOT IS USED (APPENDIX A).", "amber"]);
+  notes.push(["HEAVY WEATHER, HIGH WIND OR JET BLAST MAY REDUCE THE TIME BELOW THE MINIMUM.", "amber"], ["FOR DEPARTURE PLANNING ONLY.", "amber"]);
+  const pages = [out]; let pg = out; pg.push(["NOTES", ""]);
+  for (const [s, color] of notes) {
+    const lines = wrapNote(s), first = pg[pg.length - 1][0] === "NOTES";
+    if (!first) { if (pg.length + 1 + lines.length > 11) { pg = [["NOTES", ""]]; pages.push(pg); } else pg.push(["", ""]); }
+    for (const l of lines) pg.push([t(l, color + (pg.length % 2 ? " small" : " cont")), ""]);
+  }
+  for (const p of pages) while (p.length < 11) p.push(["", ""]);
+  return pages;
 }
 function pageInfo() {
-  const pairs = infoLines(), per = INFO_PER, pages = Math.max(1, Math.ceil(pairs.length / per));
+  const all = infoPages(), pages = all.length;
   if (S.infoPage >= pages) S.infoPage = 0;
-  const rows = []; let cont = "";
-  for (let i = 0; i < per; i++) { const p = pairs[S.infoPage * per + i] || [["",""], ["",""], ""]; rows.push(cont ? [cont, ""] : p[0], p[1]); cont = p[2] || ""; }
-  rows.push([cont, ""], [t("<RETURN", "white"), t("MORE>", pages > 1 ? "white" : "dim")]);
+  const rows = [...all[S.infoPage], [t("<RETURN", "white"), t("MORE>", pages > 1 ? "white" : "dim")]];
   return { title: ln("ttl", "", t((S.infoPage + 1) + "/" + pages, "white small"), "HOT INFO"), rows };
 }
 function pageData() {
