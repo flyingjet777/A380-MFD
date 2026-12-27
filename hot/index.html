@@ -339,7 +339,7 @@ function pageMain() {
     rows: [
       [isIV() ? "FLUID/CONC LOUT " + lout() + "C" : "FLUID FZ PT AT LEAST OAT-10C", "FLAP/SLAT"], [concDat, flapDat],
       ["OAT", "VIS (M)"], [oatDat, visDat],
-      ["WX DATA", "DAY/NIGHT"], [t("<" + (S.wx === "PL" ? AT.rows[S.pl].codes[0] : WX[S.wx].cdu), "cyan" + (S.wx !== "PL" && WX[S.wx].small ? " small" : "")), dnDat],
+      ["WX CONDITION", "DAY/NIGHT"], [t("<" + (S.wx === "PL" ? AT.rows[S.pl].codes[0] : WX[S.wx].cdu), "cyan" + (S.wx !== "PL" && WX[S.wx].small ? " small" : "")), dnDat],
       ["SNOW INTENSITY", "START"], [intDat, startDat],
       [hotLbl, ""], [hotDat, ""],
       [expLbl, ""], [expDat, t("INFO>", "white")],
