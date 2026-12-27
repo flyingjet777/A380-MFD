@@ -86,7 +86,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); ou
 .k.dig { border-radius: 50%; }
 .k.let { border-radius: .22em; }
 .k.half { grid-column: 4 / 6; aspect-ratio: auto; font-size: 1.15em; }
-.k.note { grid-row: 3; color: var(--fn-text); } .k.clr { grid-row: 4; }
+.k.note { grid-row: 4; color: var(--fn-text); }
 .k.sm { font-size: 1.05em; }
 .k.dummy { cursor: default; }
 .k.zero { grid-column: 2; grid-row: 4; }
@@ -127,13 +127,13 @@ td.hit { background: var(--green); color: #000; font-weight: 700; }
       </div>
       <div class="keys">
         <button class="k dig" data-k="1">1</button><button class="k dig" data-k="2">2</button><button class="k dig" data-k="3">3</button>
-        <button class="k let sm" data-k="DEL" aria-label="Delete last character">DEL</button><button class="k let" data-k="M" aria-label="M, minus as in METAR">M</button>
+        <button class="k let sm" data-k="DEL" aria-label="Delete last character, or clear a field">DEL</button><button class="k let" data-k="M" aria-label="M, minus as in METAR">M</button>
         <button class="k dig" data-k="4">4</button><button class="k dig" data-k="5">5</button><button class="k dig" data-k="6">6</button>
         <button class="k let sm dummy" data-k="SPACE" aria-hidden="true" tabindex="-1"></button><button class="k let sm dummy" data-k="SPACE" aria-hidden="true" tabindex="-1"></button>
         <button class="k dig" data-k="7">7</button><button class="k dig" data-k="8">8</button><button class="k dig" data-k="9">9</button>
-        <button class="k let half note" data-fn="NOTE" aria-label="Notes of the table in use">NOTE</button>
+        <button class="k let sm dummy" data-k="SPACE" aria-hidden="true" tabindex="-1"></button><button class="k let sm dummy" data-k="SPACE" aria-hidden="true" tabindex="-1"></button>
         <button class="k dig dot" data-k=".">.</button><button class="k dig zero" data-k="0">0</button><button class="k dig slash" data-k="-" aria-label="Minus">−</button>
-        <button class="k let half clr" data-k="CLR">CLR</button>
+        <button class="k let half note" data-fn="NOTE" aria-label="Notes of the table in use">NOTE</button>
       </div>
     </div>
   </div>
@@ -548,18 +548,18 @@ function lskMain(id) {
     case "L1": { const i = FLUIDS.findIndex(f => f[0] === S.fluid && (f[1] === null || f[1] === S.conc)); const n = FLUIDS[(i + 1) % FLUIDS.length]; S.fluid = n[0]; if (n[1]) S.conc = n[1]; return ok(); }
     case "R1": S.adj = !S.adj; return ok();
     case "L2":
-      if (sp === "CLR") { S.oat = null; return ok(); }
+      if (sp === "DEL") { S.oat = null; return ok(); }
       if (!sp) return err("ENTER OAT IN SCRATCHPAD");
       { const v = parseOat(sp); if (v === null) return err("FORMAT ERROR"); if (isNaN(v)) return err("ENTRY OUT OF RANGE"); S.oat = v; return ok(); }
     case "R2":
-      if (sp === "CLR") { S.vis = null; return ok(); }
+      if (sp === "DEL") { S.vis = null; return ok(); }
       if (!/^\d{2,4}$/.test(sp)) return err(sp ? "FORMAT ERROR" : "ENTER VIS (M)");
       S.vis = +sp; return ok();
     case "L3": return go("WX");
     case "R3": S.night = !S.night; return ok();
     case "L4": S.intMode = INT_SEQ[(INT_SEQ.indexOf(S.intMode) + 1) % INT_SEQ.length]; return ok();
     case "R4":
-      if (sp === "CLR") { S.start = null; return ok(); }
+      if (sp === "DEL") { S.start = null; return ok(); }
       { const m = sp.match(/^(\d{2})\.?(\d{2})$/); if (!m) return err(sp ? "FORMAT ERROR" : "ENTER HHMM");
         const h = +m[1], mi = +m[2]; if (h > 23 || mi > 59) return err("ENTRY OUT OF RANGE");
         S.start = h * 60 + mi; return ok(); }
@@ -589,9 +589,10 @@ function lsk(id) {
   if (S.page === "DATA") { if (id === "L6") return go("MAIN"); if (id === "R6") { S.dataPage = (S.dataPage || 0) + 1; return render(); } }
 }
 function key(k) {
-  if (k === "CLR") { if (S.msg) S.msg = ""; else if (S.sp && S.sp !== "CLR") S.sp = ""; else S.sp = S.sp === "CLR" ? "" : "CLR"; return render(); }
-  if (k === "DEL") { if (S.msg) S.msg = ""; else S.sp = S.sp === "CLR" ? "" : S.sp.slice(0, -1); return render(); }
-  S.msg = ""; if (S.sp === "CLR") S.sp = "";
+  if (k === "ESC") { S.msg = ""; S.sp = ""; return render(); }
+  // DEL with an empty scratchpad arms "DEL": the next line select key blanks that field (replaces the CLR key, Captain, 2026-12-27)
+  if (k === "DEL") { if (S.msg) S.msg = ""; else S.sp = S.sp === "DEL" ? "" : S.sp ? S.sp.slice(0, -1) : "DEL"; return render(); }
+  S.msg = ""; if (S.sp === "DEL") S.sp = "";
   if (S.sp.length < 12) S.sp += k;
   render();
 }
@@ -614,8 +615,8 @@ document.addEventListener("keydown", e => {
   const k = e.key;
   if (/^[0-9./-]$/.test(k)) { key(k); e.preventDefault(); }
   else if (/^[mM]$/.test(k)) { key("M"); e.preventDefault(); }
-  else if (k === "Backspace") { key("DEL"); e.preventDefault(); }
-  else if (k === "Escape" || k === "Delete") { key("CLR"); e.preventDefault(); }
+  else if (k === "Backspace" || k === "Delete") { key("DEL"); e.preventDefault(); }
+  else if (k === "Escape") { key("ESC"); e.preventDefault(); }
 });
 window.__hot = { S, compute, render, lsk, key };
 render();
