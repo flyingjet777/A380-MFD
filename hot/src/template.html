@@ -155,6 +155,8 @@ const AT = __AT__;
 // Table 38 / Adj-38: Dow Inc. UCAR FLIGHTGUARD AD-49 (Type IV PG, 100/0 only)
 const D49 = __AD49__;
 const AT_COLS = ["ABOVE 0C","0 TO -5C","-5 TO -10C","-10 TO -16C","-16 TO -22C"];
+// Table 56 Note 2: rows where takeoff is not permitted if the OAT decreases during the 90 minutes (all but -PL, -PLSN, PL, PLSN)
+const AT_NO_OAT_DROP = [2,3,4,5,6,7,10,11,12];
 const atCol = o => o > 0 ? 0 : o >= -5 ? 1 : o >= -10 ? 2 : o >= -16 ? 3 : o >= -22 ? 4 : -1;
 const FLUIDS = [["IV","100/0"],["IV","75/25"],["IV","50/50"],["AD49","100/0"],["IAL",null],["ICOMP",null]];
 const NOTE_NO = {IV:{heavy:4, fzdz:6, snra:7, zero:8, other:9, m10:10}, I:{heavy:6, fzdz:8, snra:9, zero:10, other:11}};
@@ -248,6 +250,7 @@ function compute() {
     R.msgs.push(["warn", "강수가 Allowance Time 만료 전에 그치고 다시 오지 않으면, 도포 시작 후 90분까지 이륙 가능합니다. 단, PL에 비·이슬비·어는비 등이 섞인 조건에서는 그 90분 동안 OAT가 내려가면 이륙할 수 없습니다 (Note 2)."]);
     R.msgs.push(["warn", ci >= 3 ? "−10 °C 미만 칸은 rotation speed 115 kt 이상 항공기에만 적용 (Note 5)." : "rotation speed 100 kt 이상 항공기에만 적용 (Note 1·4)."]);
     if (S.pl === 8 || S.pl === 9) R.msgs.push(["warn","METAR에 small hail 강도 표기가 없으면 moderate ice pellets AT를 사용합니다 (Note 8)."]);
+    if (AT_NO_OAT_DROP.includes(S.pl)) R.crit.push("NOTES 2: IF OAT DECREASES", "IN 90 MIN = NO TAKEOFF");
     R.info.push("STOPS BEFORE AT: TO 90 MIN", "FROM START (NOTES 2)", "AT NOT EXTENDABLE BY INSP");
     return R;
   }
@@ -315,7 +318,7 @@ function pageMain() {
   const dnDat = snowy ? t(S.night ? "NIGHT" : "DAY", "cyan") + t(">", "white") : t("---", "dim");
   let hotDat, expDat = t("----", "dim"), hotLbl = "HOT [HH:MM]", expLbl = "EXPIRE";
   if (R.at) {
-    hotLbl = "ALLOWANCE TIME"; expLbl = "AT EXPIRE / 90 MIN";
+    hotLbl = "ALLOWANCE TIME"; expLbl = "AT EXPIRE / 90 MIN IF STOP";
     hotDat = t(R.at + " MIN", "green big");
     if (S.start !== null) expDat = t(addMin(S.start, R.at) + " / " + addMin(S.start, 90), "green");
   } else if (R.hot) {

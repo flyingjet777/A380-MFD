@@ -62,6 +62,10 @@ const { chromium } = require('playwright');
     if (got!==exp) fail++;
     console.log(got===exp?'OK ':'BAD', fl,conc,oat,wx,vis,night,im,adj,'=>',got);
   }
+  // Table 56 Note 2: OAT-decrease warning on every ice pellet row with an AT, except -PL, -PLSN, PL, PLSN
+  const n2 = await p.evaluate(()=>{const h=window.__hot, bad=[]; let n=0; for (const fluid of ['IV','AD49']) for (let pl=0;pl<13;pl++) for (const oat of [2,-3,-7,-12,-20]) { Object.assign(h.S,{fluid,conc:'100/0',wx:'PL',pl,oat,adj:false}); const R=h.compute(); const want=!!R.at && ![0,1,8,9].includes(pl); n++; if (R.crit.some(x=>x.includes('OAT DECREASES'))!==want) bad.push([fluid,pl,oat]); } return {n,bad};});
+  if (n2.bad.length) fail++;
+  console.log(n2.bad.length?'BAD':'OK ', 'Note 2 OAT warning', n2.n, 'cases', JSON.stringify(n2.bad));
   await p.evaluate(()=>{const S=window.__hot.S; Object.assign(S,{fluid:'IAL',oat:-7,wx:'SN',vis:1600,night:false,intMode:'AUTO',adj:false,page:'MAIN'}); window.__hot.render();});
   await p.screenshot({path:'shot3.png'});
   await p.evaluate(()=>{const S=window.__hot.S; Object.assign(S,{fluid:'IV',conc:'100/0',oat:-3,wx:'WX',page:'MAIN',start:600}); });
