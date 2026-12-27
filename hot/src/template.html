@@ -349,7 +349,8 @@ function pageWx() {
   rows.push(["", ""], [t("<RETURN", "white"), ""]);
   return { title: ln("ttl", "", "", "WX CONDITION"), rows };
 }
-const PL_SHORT = ["LT PL(GS)","LT PL(GS) MIXED LT SN","LT PL(GS) MIXED LT FZDZ","LT PL(GS) MIXED LT DZ","LT PL(GS) MIXED LT FZRA","LT PL(GS) MIXED LT RA","LT PL(GS) MIXED FZRA/SN","LT PL(GS) MIXED RA/SN","MOD PL(GS)","MOD PL(GS) MIXED MOD SN","MOD PL(GS) MIXED FZDZ","MOD PL(GS) MIXED DZ","MOD PL(GS) MIXED MOD RA"];
+// intensities as in Table 56 (no heavy condition has an allowance time there)
+const PL_SHORT = ["LGT PL(GS)","LGT PL(GS) + LGT SN","LGT PL(GS) + LGT FZDZ","LGT PL(GS) + LGT DZ","LGT PL(GS) + LGT FZRA","LGT PL(GS) + LGT RA","LGT PL(GS) + LGT FZRA/SN","LGT PL(GS) + LGT RA/SN","MOD PL(GS)","MOD PL(GS) + MOD SN","MOD PL(GS) + LGT/MOD FZDZ","MOD PL(GS) + LGT/MOD DZ","MOD PL(GS) + MOD RA"];
 // LT conditions on page 1, MOD conditions on page 2 (Captain, 2026-11-27)
 const PL_PAGES = [{L:[0,1,2,3,4], R:[5,6,7]}, {L:[8,9,10,11,12], R:[]}];
 function pagePl() {
