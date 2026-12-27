@@ -172,8 +172,8 @@ const WX = {
   FROST:  {cdu:"FROST",     lbl:"ACTIVE FROST"},
   PL:     {cdu:"AT TYPE IV PG",lbl:"ICE PELLETS"},
 };
-// WX page order: Table 1 active frost, then HOT table columns, then Table 56 ice pellets. RCSW is at R1 (user-decided)
-const WX_L = ["FROST","FZFG","SN_FZFG","SN","OTHER"], WX_R = ["RCSW","FZDZ","LFZRA","SNRA","PL"];
+// WX page order (user-decided): precipitation first, ACTIVE FROST and RA COLDSOAK WING on row 4, OTHERS and ice pellets on row 5
+const WX_L = ["FZFG","SN_FZFG","SN","FROST","OTHER"], WX_R = ["FZDZ","LFZRA","SNRA","RCSW","PL"];
 // LOUT, high speed aerodynamic test (Table 61). AD-49: 75/25 and 50/50 "Dilution Not Applicable"
 const LOUTS = {IV:{"100/0":-28, "75/25":-14.5, "50/50":-3.5}, AD49:{"100/0":-26}};
 const lout = () => (LOUTS[S.fluid] || {})[S.conc];
