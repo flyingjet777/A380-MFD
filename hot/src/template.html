@@ -339,10 +339,11 @@ function pageMain() {
 }
 function pageWx() {
   const L = WX_L, Rr = WX_R;
+  const lblCls = k => k === "OTHER" || k === "PL" ? "red" : "";  // no HOT for these (Note 9 / 11)
   const rows = [];
   for (let i = 0; i < 5; i++) {
     const a = L[i], b = Rr[i];
-    rows.push([a ? t(WX[a].lbl, a === "OTHER" ? "red" : "") : "", b ? esc(WX[b].lbl) : ""],
+    rows.push([a ? t(WX[a].lbl, lblCls(a)) : "", b ? t(WX[b].lbl, lblCls(b)) : ""],
               [a ? t("<" + WX[a].cdu, (S.wx === a ? "green" : "cyan") + (WX[a].small ? " small" : "")) : "", b ? t(WX[b].cdu + ">", S.wx === b ? "green" : "cyan") : ""]);
   }
   rows.push(["", ""], [t("<RETURN", "white"), ""]);
