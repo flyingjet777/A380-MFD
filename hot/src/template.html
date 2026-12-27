@@ -154,7 +154,7 @@ const TI = __TYPEI__;
 const AT = __AT__;
 // Table 38 / Adj-38: Dow Inc. UCAR FLIGHTGUARD AD-49 (Type IV PG, 100/0 only)
 const D49 = __AD49__;
-const AT_COLS = ["ABOVE ZERO DEG","0 TO -5C","-5 TO -10C","-10 TO -16C","-16 TO -22C"];
+const AT_COLS = ["ABOVE 0C","0 TO -5C","-5 TO -10C","-10 TO -16C","-16 TO -22C"];
 const atCol = o => o > 0 ? 0 : o >= -5 ? 1 : o >= -10 ? 2 : o >= -16 ? 3 : o >= -22 ? 4 : -1;
 const FLUIDS = [["IV","100/0"],["IV","75/25"],["IV","50/50"],["AD49","100/0"],["IAL",null],["ICOMP",null]];
 const NOTE_NO = {IV:{heavy:4, fzdz:6, snra:7, zero:8, other:9, m10:10}, I:{heavy:6, fzdz:8, snra:9, zero:10, other:11}};
@@ -267,7 +267,7 @@ function compute() {
       inten = snowIntensity(S.vis, S.night, oat);
     } else inten = S.intMode;
     R.inten = inten;
-    if (inten === "H") { R.none = "Heavy 강도: HOT 없음 (Table 57 사용 Note)."; R.short = "HEAVY - NO HOT"; R.crit.push(`NOTES ${nn(wx === "SNRA" ? "snra" : "heavy")}: HEAVY = NO HOT`); return R; }
+    if (inten === "H") { R.none = "Heavy 강도: HOT 없음 (Table 57 사용 Note)."; R.short = "HEAVY - NO HOT"; R.crit.push(`NOTES ${nn(wx === "SNRA" ? "snra" : "heavy")}: IF HEAVY: NO HOT`); return R; }
   }
   let col;
   if (wx === "SN") col = {VL:"VLSN", L:"LSN", M:"MSN"}[inten];
@@ -280,7 +280,7 @@ function compute() {
   const r = rowsSrc.find(r => (isI() || r.conc === conc) && inRange(r.range, oat));
   R.rowLbl = r ? r.oat : null;
   const v = r ? r.cells[col] : undefined;
-  if (["MSN_RA","RCSW"].includes(col) && oat <= 0) { R.none = `0 °C 이하: 이 조건의 HOT 없음 (Note ${nn("zero")}).`; R.short = "NO HOT AT/BELOW ZERO DEG"; R.crit.push(`NOTES ${nn("zero")}: NO HOT AT/BELOW ZERO DEG`); }
+  if (["MSN_RA","RCSW"].includes(col) && oat <= 0) { R.none = `0 °C 이하: 이 조건의 HOT 없음 (Note ${nn("zero")}).`; R.short = "NO HOT AT/BELOW 0C"; R.crit.push(`NOTES ${nn("zero")}: NO HOT AT/BELOW ZERO DEG`); }
   else if (["FZDZ","LFZRA"].includes(col) && oat < -10) { R.none = isI() ? "−10 °C 미만: 이 조건의 HOT 없음 (Table 2/3 해당 칸 없음)." : "−10 °C 미만: 이 조건의 HOT 없음 (Note 10)."; R.short = "NO HOT BELOW -10C"; if (!isI()) R.crit.push(`NOTES ${nn("m10")}: NO HOT BELOW -10C`); }
   else if (!r) { R.none = isI() ? "이 OAT에 대한 행이 표에 없습니다." : `${conc}: 이 OAT에 대한 행이 표에 없습니다 (LOUT ${lout()} °C 또는 표 범위 밖).`; R.short = "NO HOT: OAT/LOUT"; }
   else if (v === "N/A") { R.none = "N/A (표 원문 표기)"; R.short = "N/A"; }
