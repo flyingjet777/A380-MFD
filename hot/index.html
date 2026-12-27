@@ -173,7 +173,7 @@ const WX = {
   SN:     {cdu:"SN/SG/GS",  lbl:"SN/SN GRAIN/SN PELLET"},
   FZDZ:   {cdu:"FZDZ",      lbl:"FZ DRIZZLE"},
   LFZRA:  {cdu:"-FZRA",     lbl:"LT FZ RAIN"},
-  SNRA:   {cdu:"SNRA/DZ",  lbl:"MOD SN + RA"},
+  SNRA:   {cdu:"SN+RA/DZ", lbl:"SN MIXED WITH RA/DZ"},
   RCSW:   {cdu:"RA CS WING",lbl:"RA COLD-SOAK"},
   OTHER:  {cdu:"OTHERS",    lbl:"+SN/PL/FZRA/+FZRA/GR/GS"},
   FROST:  {cdu:"FROST",     lbl:"ACTIVE FROST"},
@@ -280,7 +280,7 @@ function compute() {
   if (wx === "SN") col = {VL:"VLSN", L:"LSN", M:"MSN"}[inten];
   else if (wx === "SNRA") {
     if (inten === "M") col = "MSN_RA";
-    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.info.push(`VL/LT SN+RA: USE -FZRA (N${nn("snra")})`); }
+    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.info.push(`VL/LT SN+RA: USE -FZRA (N${nn("snra")})`, `LT RA OR DZ ONLY (N${nn("snra")})`); }
   } else col = wx;
   R.col = col;
   const rowsSrc = isIV() ? ivRows(adj) : TI[(S.fluid === "IAL" ? "al" : "comp") + (adj ? "Adj" : "")];
@@ -325,6 +325,8 @@ function pageMain() {
     if (S.start !== null) expDat = t(addMin(S.start, R.at) + " / " + addMin(S.start, 90), "green");
   } else if (R.hot) {
     hotDat = t(hotText(R.hot), "green big");
+    // SN+RA/DZ uses two different FAA columns depending on snow intensity: show which one
+    if (S.wx === "SNRA") hotLbl = R.col === "LFZRA" ? `HOT: ${COL_CDU.LFZRA} COLUMN (N${nn("snra")})` : `HOT: ${COL_CDU.MSN_RA} COLUMN`;
     if (S.start !== null) expDat = t(R.hot[1] ? `${addMin(S.start, toMin(R.hot[0]))}-${addMin(S.start, toMin(R.hot[1]))}` : addMin(S.start, toMin(R.hot[0])), "green");
   } else if (R.none && S.wx === "OTHER") { hotDat = '<span class="verdict nogo">NO HOT</span>'; expLbl = "SELECT"; expDat = t("<AT TYPE IV PG", "red"); }
   else if (R.none) { hotDat = '<span class="verdict nogo">NO HOT</span>'; hotLbl = esc(R.short); }
