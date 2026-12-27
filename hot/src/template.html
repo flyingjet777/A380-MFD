@@ -157,7 +157,7 @@ const D49 = __AD49__;
 const AT_COLS = ["ABOVE 0C","0 TO -5C","-5 TO -10C","-10 TO -16C","-16 TO -22C"];
 const atCol = o => o > 0 ? 0 : o >= -5 ? 1 : o >= -10 ? 2 : o >= -16 ? 3 : o >= -22 ? 4 : -1;
 const FLUIDS = [["IV","100/0"],["IV","75/25"],["IV","50/50"],["AD49","100/0"],["IAL",null],["ICOMP",null]];
-const NOTE_NO = {IV:{fzdz:6, snra:7, zero:8, m10:10}, I:{fzdz:8, snra:9, zero:10}};
+const NOTE_NO = {IV:{heavy:4, fzdz:6, snra:7, zero:8, other:9, m10:10}, I:{heavy:6, fzdz:8, snra:9, zero:10, other:11}};
 const COL_NAME = {FZFG:"Freezing Fog/Mist/Ice Crystals", SN_FZFG:"Snow mixed with Freezing Fog", VLSN:"Very Light Snow", LSN:"Light Snow", MSN:"Moderate Snow", FZDZ:"Freezing Drizzle", LFZRA:"Light Freezing Rain", MSN_RA:"Moderate Snow mixed with Rain", RCSW:"Rain on Cold-Soaked Wing"};
 const COL_CDU = {FZFG:"FZFG", SN_FZFG:"SN+FZFG", VLSN:"VL SN", LSN:"LT SN", MSN:"MOD SN", FZDZ:"FZDZ", LFZRA:"-FZRA", MSN_RA:"MOD SN+RA", RCSW:"RA CS WING"};
 const WX = {
@@ -211,7 +211,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({pl:S.pl, fl
 // ---------- calculation (same rules as v1) ----------
 function compute() {
   const {conc, oat, wx, adj} = S;
-  const R = { hot:null, none:null, short:"", msgs:[], info:[], col:null, rowLbl:null, inten:null, src: S.fluid === "AD49" ? (adj ? "ADJ-38" : "T38") : isIV() ? (adj ? "ADJ-43" : "T43") : S.fluid === "IAL" ? (adj ? "ADJ-2" : "T2") : (adj ? "ADJ-3" : "T3") };
+  const R = { hot:null, none:null, short:"", msgs:[], crit:[], info:[], col:null, rowLbl:null, inten:null, src: S.fluid === "AD49" ? (adj ? "ADJ-38" : "T38") : isIV() ? (adj ? "ADJ-43" : "T43") : S.fluid === "IAL" ? (adj ? "ADJ-2" : "T2") : (adj ? "ADJ-3" : "T3") };
   const snowy = ["SN","SN_FZFG","SNRA"].includes(wx);
   if (oat === null) { R.short = "ENTER OAT"; return R; }
   if (wx === "FROST") {
@@ -253,11 +253,11 @@ function compute() {
   }
   if (wx === "OTHER" && isI()) {
     R.none = "HOT 없음 (Other 조건, Table 2/3 Note 11). Allowance Time은 Type III/IV(100/0)에만 있습니다 (Table 53 Note 1).";
-    R.short = "NO HOT (TYPE I)"; return R;
+    R.short = "NO HOT (TYPE I)"; R.crit.push(`NOTES ${nn("other")}: NO HOT FOR THIS WX`); return R;
   }
   if (wx === "OTHER") {
     R.none = "HOT 없음 (Other: heavy snow, moderate/heavy freezing rain, hail). Ice pellets·small hail은 WX 페이지의 AT TYPE IV PG(R5)를 선택하면 Table 56 Allowance Time을 보여 드립니다.";
-    R.short = "NO HOT"; R.info.push("PL/GS: SELECT AT TYPE IV PG");
+    R.short = "NO HOT"; R.crit.push(`NOTES ${nn("other")}: NO HOT FOR THIS WX`); R.info.push("PL/GS: SELECT AT TYPE IV PG");
     return R;
   }
   let inten = null;
@@ -267,27 +267,27 @@ function compute() {
       inten = snowIntensity(S.vis, S.night, oat);
     } else inten = S.intMode;
     R.inten = inten;
-    if (inten === "H") { R.none = "Heavy 강도: HOT 없음 (Table 57 사용 Note)."; R.short = "HEAVY - NO HOT"; return R; }
+    if (inten === "H") { R.none = "Heavy 강도: HOT 없음 (Table 57 사용 Note)."; R.short = "HEAVY - NO HOT"; R.crit.push(`NOTES ${nn(wx === "SNRA" ? "snra" : "heavy")}: HEAVY = NO HOT`); return R; }
   }
   let col;
   if (wx === "SN") col = {VL:"VLSN", L:"LSN", M:"MSN"}[inten];
   else if (wx === "SNRA") {
     if (inten === "M") col = "MSN_RA";
-    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.info.push(`NOTES ${nn("snra")}: ${inten === "VL" ? "VERY LT" : "LT"} SN + LT RA OR DZ`, "= USE LT FZ RAIN (-FZRA) HOT", "IF RA IS MOD: DO NOT USE", "MOD SN+RA HOT: MOD SNOW ONLY"); }
+    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.crit.push(`NOTES ${nn("snra")}: ${inten === "VL" ? "VERY LT" : "LT"} SN + LT RA OR DZ`, "= USE LT FZ RAIN (-FZRA) HOT", "IF RA IS MOD: DO NOT USE"); R.info.push("MOD SN+RA HOT: MOD SNOW ONLY"); }
   } else col = wx;
   R.col = col;
   const rowsSrc = isIV() ? ivRows(adj) : TI[(S.fluid === "IAL" ? "al" : "comp") + (adj ? "Adj" : "")];
   const r = rowsSrc.find(r => (isI() || r.conc === conc) && inRange(r.range, oat));
   R.rowLbl = r ? r.oat : null;
   const v = r ? r.cells[col] : undefined;
-  if (["MSN_RA","RCSW"].includes(col) && oat <= 0) { R.none = `0 °C 이하: 이 조건의 HOT 없음 (Note ${nn("zero")}).`; R.short = "NO HOT AT/BELOW 0C"; R.info.push(`NOTES ${nn("zero")}: NO HOT AT/BELOW 0C`); }
-  else if (["FZDZ","LFZRA"].includes(col) && oat < -10) { R.none = isI() ? "−10 °C 미만: 이 조건의 HOT 없음 (Table 2/3 해당 칸 없음)." : "−10 °C 미만: 이 조건의 HOT 없음 (Note 10)."; R.short = "NO HOT BELOW -10C"; }
+  if (["MSN_RA","RCSW"].includes(col) && oat <= 0) { R.none = `0 °C 이하: 이 조건의 HOT 없음 (Note ${nn("zero")}).`; R.short = "NO HOT AT/BELOW 0C"; R.crit.push(`NOTES ${nn("zero")}: NO HOT AT/BELOW 0C`); }
+  else if (["FZDZ","LFZRA"].includes(col) && oat < -10) { R.none = isI() ? "−10 °C 미만: 이 조건의 HOT 없음 (Table 2/3 해당 칸 없음)." : "−10 °C 미만: 이 조건의 HOT 없음 (Note 10)."; R.short = "NO HOT BELOW -10C"; if (!isI()) R.crit.push(`NOTES ${nn("m10")}: NO HOT BELOW -10C`); }
   else if (!r) { R.none = isI() ? "이 OAT에 대한 행이 표에 없습니다." : `${conc}: 이 OAT에 대한 행이 표에 없습니다 (LOUT ${lout()} °C 또는 표 범위 밖).`; R.short = "NO HOT: OAT/LOUT"; }
   else if (v === "N/A") { R.none = "N/A (표 원문 표기)"; R.short = "N/A"; }
   else if (!v) { R.none = "표에 값이 없습니다 (No holdover time guidelines exist)."; R.short = "NO HOT GUIDELINE"; }
-  else { R.hot = v; if (v[2]) { R.msgs.push(["warn", `Note ${v[2]}: ${D.notes[v[2]]}`]); R.info.push(`NOTES ${v[2]}: NO HOT BELOW -10C`); } }
+  else { R.hot = v; if (v[2]) { R.msgs.push(["warn", `Note ${v[2]}: ${D.notes[v[2]]}`]); R.crit.push(`NOTES ${v[2]}: NO HOT BELOW -10C`); } }
   if (isI()) { R.msgs.push(["warn","Type I 혼합액의 어는점은 OAT보다 최소 10 °C 낮아야 하고, LOUT을 지켜야 합니다 (Table 2/3 Note 2·3)."]); R.info.push("FP 10C BELOW OAT (NOTES 2)"); }
-  if (col === "FZDZ") { R.msgs.push(["warn",`Freezing drizzle을 확실히 식별할 수 없으면 Light Freezing Rain HOT 사용 (Note ${nn("fzdz")}).`]); R.info.push(`FZDZ UNSURE: USE -FZRA (NOTES ${nn("fzdz")})`); }
+  if (col === "FZDZ") { R.msgs.push(["warn",`Freezing drizzle을 확실히 식별할 수 없으면 Light Freezing Rain HOT 사용 (Note ${nn("fzdz")}).`]); if (R.hot) R.crit.push(`NOTES ${nn("fzdz")}: IF FZDZ UNSURE`, "= USE LT FZ RAIN (-FZRA) HOT"); }
   return R;
 }
 
@@ -366,10 +366,12 @@ function infoLines() {
   out.push(["SOURCE", isIV() ? "CONC/LOUT" : "FLUID"], [t("TABLE " + R.src.replace(/^T/,""), "green"), t(isIV() ? S.conc + " " + lout() + "C" : (S.fluid === "IAL" ? "TYPE I ALUM" : "TYPE I COMP"), "green")]);
   if (S.wx === "PL") out.push(["CONDITION", "OAT COLUMN"], [t(AT.rows[S.pl].codes[0], "green small"), t(R.atCol >= 0 ? AT_COLS[R.atCol] : "----", "green small")]);
   else out.push(["OAT ROW", S.wx === "SNRA" ? "HOT COLUMN USED" : "COLUMN"], [t(shortRow(R.rowLbl), "green small"), t(R.col ? COL_CDU[R.col] : (S.wx === "FROST" ? (isI() ? "TYPE I" : "TYPE IV") : "----"), "green small")]);
-  const notes = [...R.info];
+  // red: notes that forbid a HOT or switch the HOT column. amber: reference notes
+  const crit = R.crit.length || !R.none ? R.crit : [R.short];
+  const notes = [...crit, ...R.info], cls = i => i < crit.length ? "red small" : "amber small";
   if (S.adj) notes.push("FLAP/SLAT DN: 76% HOT (APP A)");
   notes.push("HVY WX/WIND/JET BLAST", "MAY REDUCE BELOW MIN", "DEPARTURE PLANNING ONLY");
-  for (let i = 0; i < notes.length; i += 2) out.push([i === 0 ? "NOTES" : "", ""], [t(notes[i], "amber small"), ""], ...(notes[i+1] !== undefined ? [["", ""], [t(notes[i+1], "amber small"), ""]] : []));
+  for (let i = 0; i < notes.length; i += 2) out.push([i === 0 ? "NOTES" : "", ""], [t(notes[i], cls(i)), ""], ...(notes[i+1] !== undefined ? [["", ""], [t(notes[i+1], cls(i+1)), ""]] : []));
   // normalise to pairs
   const pairs = []; for (let i = 0; i < out.length; i += 2) pairs.push([out[i], out[i+1]]);
   return pairs;
