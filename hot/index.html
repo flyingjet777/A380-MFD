@@ -70,6 +70,7 @@ body {
 .cyan { color: var(--cyan); } .green { color: var(--green); } .amber { color: var(--amber); }
 .red { color: var(--red); } .dim { color: var(--dim); } .white { color: var(--label); }
 .small { font-size: .78em; } .tight { font-size: .92em; } .lt { margin-right: -.12em; }
+.cont { font-size: 1.096em; letter-spacing: 0; padding-left: 1.2em; } /* wrapped INFO note: same size as .dat .small */
 .big { font-size: 1.22em; font-weight: 700; letter-spacing: .02em; }
 .boxes { display: inline-flex; gap: .08em; vertical-align: middle; }
 .boxes i { width: .52em; height: .82em; border: .1em solid var(--amber); display: inline-block; }
@@ -384,18 +385,19 @@ function infoLines() {
   const crit = R.crit.length || !R.none ? R.crit : [R.short];
   const notes = [...crit, ...R.info], cls = i => i < crit.length ? "red small" : "amber small";
   if (S.adj) notes.push("FLAP/SLAT DN: 76% HOT (APP A)");
-  notes.push("HVY WX/WIND/JET BLAST", "MAY REDUCE BELOW MIN", "DEPARTURE PLANNING ONLY");
-  for (let i = 0; i < notes.length; i += 2) out.push([i === 0 ? "NOTES" : "", ""], [t(notes[i], cls(i)), ""], ...(notes[i+1] !== undefined ? [["", ""], [t(notes[i+1], cls(i+1)), ""]] : []));
-  // normalise to pairs
+  // "\n": one sentence, wrapped onto the label row right below its first line (Captain, 2026-12-27)
+  notes.push("HVY WX/WIND/JET BLAST MAY REDUCE\nBELOW MIN", "DEPARTURE PLANNING ONLY");
+  // pairs of [label row, data row, wrapped rest of the note]
   const pairs = []; for (let i = 0; i < out.length; i += 2) pairs.push([out[i], out[i+1]]);
+  notes.forEach((n, i) => { const [a, b] = n.split("\n"); pairs.push([[i === 0 ? "NOTES" : "", ""], [t(a, cls(i)), ""], b ? t(b, cls(i).replace("small", "cont")) : ""]); });
   return pairs;
 }
 function pageInfo() {
   const pairs = infoLines(), per = 5, pages = Math.max(1, Math.ceil(pairs.length / per));
   if (S.infoPage >= pages) S.infoPage = 0;
-  const rows = [];
-  for (let i = 0; i < per; i++) { const p = pairs[S.infoPage * per + i]; rows.push(p ? p[0] : ["",""], p ? p[1] : ["",""]); }
-  rows.push(["", ""], [t("<RETURN", "white"), t("MORE>", pages > 1 ? "white" : "dim")]);
+  const rows = []; let cont = "";
+  for (let i = 0; i < per; i++) { const p = pairs[S.infoPage * per + i] || [["",""], ["",""], ""]; rows.push(cont ? [cont, ""] : p[0], p[1]); cont = p[2] || ""; }
+  rows.push([cont, ""], [t("<RETURN", "white"), t("MORE>", pages > 1 ? "white" : "dim")]);
   return { title: ln("ttl", "", t((S.infoPage + 1) + "/" + pages, "white small"), "HOT INFO"), rows };
 }
 function pageData() {
