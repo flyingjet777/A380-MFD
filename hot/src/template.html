@@ -85,7 +85,8 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); ou
 .k { aspect-ratio: 1; max-width: 100%; font-size: 1.45em; }
 .k.dig { border-radius: 50%; }
 .k.let { border-radius: .22em; }
-.k.clr { grid-column: 4 / 6; grid-row: 3 / 5; aspect-ratio: auto; border-radius: .22em; font-size: 1.15em; }
+.k.half { grid-column: 4 / 6; aspect-ratio: auto; font-size: 1.15em; }
+.k.note { grid-row: 3; color: var(--fn-text); } .k.clr { grid-row: 4; }
 .k.sm { font-size: 1.05em; }
 .k.dummy { cursor: default; }
 .k.zero { grid-column: 2; grid-row: 4; }
@@ -130,8 +131,9 @@ td.hit { background: var(--green); color: #000; font-weight: 700; }
         <button class="k dig" data-k="4">4</button><button class="k dig" data-k="5">5</button><button class="k dig" data-k="6">6</button>
         <button class="k let sm dummy" data-k="SPACE" aria-hidden="true" tabindex="-1"></button><button class="k let sm dummy" data-k="SPACE" aria-hidden="true" tabindex="-1"></button>
         <button class="k dig" data-k="7">7</button><button class="k dig" data-k="8">8</button><button class="k dig" data-k="9">9</button>
-        <button class="k let clr" data-k="CLR">CLR</button>
+        <button class="k let half note" data-fn="NOTE" aria-label="Notes of the table in use">NOTE</button>
         <button class="k dig dot" data-k=".">.</button><button class="k dig zero" data-k="0">0</button><button class="k dig slash" data-k="-" aria-label="Minus">−</button>
+        <button class="k let half clr" data-k="CLR">CLR</button>
       </div>
     </div>
   </div>
@@ -392,11 +394,17 @@ function infoPages() {
   const notes = [...crit.map(x => [x, "red"]), ...R.info.map(x => [x, "amber"])];
   if (S.adj) notes.push(["FLAPS/SLATS DOWN: 76% OF THE HOT IS USED (APPENDIX A).", "amber"]);
   notes.push(["HEAVY WEATHER, HIGH WIND OR JET BLAST MAY REDUCE THE TIME BELOW THE MINIMUM.", "amber"], ["FOR DEPARTURE PLANNING ONLY.", "amber"]);
-  const pages = [out]; let pg = out; pg.push(["NOTES", ""]);
+  out.push(["NOTES", ""]);
+  return layNotes(notes, out, [["NOTES", ""]]);
+}
+// lay [sentence, color] out below "first" (page 1) and "head" (next pages): one blank line between sentences, a sentence never runs over two pages
+function layNotes(notes, first, head) {
+  let pg = [...first], fresh = true; const pages = [pg];
   for (const [s, color] of notes) {
-    const lines = wrapNote(s), first = pg[pg.length - 1][0] === "NOTES";
-    if (!first) { if (pg.length + 1 + lines.length > 11) { pg = [["NOTES", ""]]; pages.push(pg); } else pg.push(["", ""]); }
+    const lines = wrapNote(s);
+    if (!fresh) { if (pg.length + 1 + lines.length > 11) { pg = [...head]; pages.push(pg); } else pg.push(["", ""]); }
     for (const l of lines) pg.push([t(l, color + (pg.length % 2 ? " small" : " cont")), ""]);
+    fresh = false;
   }
   for (const p of pages) while (p.length < 11) p.push(["", ""]);
   return pages;
@@ -406,6 +414,43 @@ function pageInfo() {
   if (S.infoPage >= pages) S.infoPage = 0;
   const rows = [...all[S.infoPage], [t("<RETURN", "white"), t("MORE>", pages > 1 ? "white" : "dim")]];
   return { title: ln("ttl", "", t((S.infoPage + 1) + "/" + pages, "white small"), "HOT INFO"), rows };
+}
+// NOTE key: short summary of every note of the table in use, FAA numbering kept (Captain, 2026-12-27)
+// Adj tables carry the same notes. (The FAA PDF prints the Adj-1 notes as 5-9, but that table refers to them as 1-5.)
+function tableNotes() {
+  const LOUT = "RESPECT THE LOWEST OPERATIONAL USE TEMPERATURE (LOUT).";
+  const MIST = "FREEZING MIST IS NEVER REPORTED BY METAR. IT CAN OCCUR WHEN MIST IS PRESENT AT OR BELOW ZERO DEGREES. CONFIRM IT BY OBSERVATION.";
+  const FZPT = "TYPE I FLUID FREEZING POINT MUST BE AT LEAST 10 DEGREES BELOW OAT.";
+  const USE = tb => `USE ONLY FLUIDS AND DILUTIONS LISTED IN ${tb}, AND FOLLOW ANY RESTRICTIONS.`;
+  const CRYS = "FOR ICE CRYSTALS MIXED WITH FREEZING FOG OR FREEZING MIST, USE FREEZING FOG HOT.";
+  const SNOW = "USE TABLE 57 (VISIBILITY) TO DETERMINE SNOW INTENSITY. IF HEAVY, NO HOT.";
+  const SNIC = "FOR VERY LIGHT, LIGHT OR MODERATE SNOW MIXED WITH ICE CRYSTALS, USE SNOW HOT.";
+  const FZDZ = "FREEZING DRIZZLE HOT INCLUDES LIGHT, MODERATE AND HEAVY. IF NOT POSITIVELY IDENTIFIED, USE LIGHT FREEZING RAIN HOT.";
+  const SNRA = "SNOW MIXED WITH RAIN HOT IS FOR MODERATE INTENSITY. FOR VERY LIGHT OR LIGHT SNOW MIXED WITH LIGHT RAIN OR DRIZZLE, USE LIGHT FREEZING RAIN HOT. CONFIRM INTENSITY WITH TABLE 57. IF HEAVY, NO HOT.";
+  const ZERO = "MODERATE SNOW MIXED WITH RAIN, AND RAIN ON COLD-SOAKED WING: NO HOT AT OR BELOW ZERO DEGREES.";
+  const OTHER = "NO HOT FOR HEAVY SNOW, ICE PELLETS, MODERATE AND HEAVY FREEZING RAIN, SMALL HAIL AND HAIL.";
+  const A = S.adj ? "ADJ-" : "";
+  if (S.wx === "PL") return [S.adj ? "ADJ-55" : "56", [
+    "FOR UNDILUTED (100/0) PG FLUIDS LISTED IN TABLE 53, ON AIRCRAFT WITH ROTATION SPEEDS OF 100 KNOTS OR GREATER.",
+    "TAKEOFF IS ALLOWED UP TO 90 MINUTES AFTER START OF FLUID APPLICATION IF PRECIPITATION STOPS BEFORE THE ALLOWANCE TIME EXPIRES AND DOES NOT RESTART. FOR ICE PELLETS MIXED WITH ANY RAIN OR DRIZZLE, NO TAKEOFF IF OAT DECREASES DURING THE 90 MINUTES.",
+    LOUT,
+    "AT -10 DEGREES AND ABOVE: NO ALLOWANCE TIME IF ROTATION SPEED IS LESS THAN 100 KNOTS.",
+    "BELOW -10 DEGREES: NO ALLOWANCE TIME IF ROTATION SPEED IS LESS THAN 115 KNOTS.",
+    "METAR CODES IN THE TABLE ARE FOR ICE PELLETS (PL) ONLY. ALLOWANCE TIMES CAN ALSO BE USED FOR SMALL HAIL.",
+    "SMALL HAIL REPORTING IN METAR VARIES BY COUNTRY. SEE THE FAA GROUND DEICING PROGRAM GENERAL INFORMATION DOCUMENT.",
+    "IF METAR GIVES NO INTENSITY FOR SMALL HAIL, USE THE MODERATE ICE PELLETS TIME. IF IT GIVES AN INTENSITY, USE THE ICE PELLETS TIME OF THE SAME INTENSITY."]];
+  if (S.wx === "FROST") return [A + "1", [USE("TABLES 58 TO 61"), FZPT, LOUT,
+    "IF OAT CHANGES, USE THE HOT FOR THE COLDEST OAT BETWEEN FLUID APPLICATION AND TAKEOFF.",
+    "TYPE III FLUID: THE BRAND MUST BE KNOWN. ALLCLEAR AEROCLEAR MAX MUST BE APPLIED UNHEATED."]];
+  if (isI()) return [A + (S.fluid === "IAL" ? "2" : "3"), [USE("TABLE 58"), FZPT, LOUT, MIST, CRYS, SNOW, SNIC, FZDZ, SNRA, ZERO, OTHER]];
+  return [A + (S.fluid === "AD49" ? "38" : "43"), [LOUT + " CONSIDER TYPE I FLUID IF TYPE IV FLUID CANNOT BE USED.", MIST, CRYS, SNOW, SNIC, FZDZ, SNRA, ZERO,
+    OTHER + (S.adj && S.fluid === "IV" ? "" : ` FOR ICE PELLETS AND SMALL HAIL, SEE TABLE ${S.adj ? "ADJ-55" : "56"} ALLOWANCE TIMES.`),
+    "FREEZING DRIZZLE AND LIGHT FREEZING RAIN: NO HOT BELOW -10 DEGREES."]];
+}
+function pageNote() {
+  const [tb, notes] = tableNotes(), all = layNotes(notes.map((x, i) => [`${i + 1}. ${x}`, "amber"]), [], []), pages = all.length;
+  if (!(S.notePage < pages)) S.notePage = 0;
+  return { title: ln("ttl", "", t((S.notePage + 1) + "/" + pages, "white small"), `TABLE ${tb} NOTES`), rows: [...all[S.notePage], [t("<RETURN", "white"), t("MORE>", pages > 1 ? "white" : "dim")]] };
 }
 function pageData() {
   const pages = [[
@@ -431,7 +476,7 @@ function pageData() {
 const scr = document.getElementById("screen");
 let discKey = null;
 function render() {
-  const p = S.page === "PLSEL" ? pagePl() : S.page === "WX" ? pageWx() : S.page === "INFO" ? pageInfo() : S.page === "DATA" ? pageData() : pageMain();
+  const p = S.page === "PLSEL" ? pagePl() : S.page === "WX" ? pageWx() : S.page === "INFO" ? pageInfo() : S.page === "NOTE" ? pageNote() : S.page === "DATA" ? pageData() : pageMain();
   let html = p.title;
   p.rows.forEach((pair, i) => { html += ln(i % 2 === 0 ? "lbl" : "dat", pair[0], pair[1]); });
   let spHtml = ln("sp", S.msg ? t(S.msg, "amber") : t(S.sp, "white"));
@@ -490,7 +535,7 @@ function drawTable(R) {
 // ---------- input ----------
 const err = m => { S.msg = m; render(); };
 const ok = () => { S.sp = ""; S.msg = ""; save(); render(); };
-const go = pg => { S.page = pg; S.msg = ""; if (pg === "INFO") S.infoPage = 0; if (pg === "DATA") S.dataPage = 0; render(); };
+const go = pg => { S.page = pg; S.msg = ""; if (pg === "INFO") S.infoPage = 0; if (pg === "DATA") S.dataPage = 0; if (pg === "NOTE") S.notePage = 0; render(); };
 function parseOat(sp) {
   const m = sp.match(/^(M|-)?(\d{1,2}(?:\.\d)?)$/);
   if (!m) return null;
@@ -540,6 +585,7 @@ function lsk(id) {
     return;
   }
   if (S.page === "INFO") { if (id === "L6") return go("MAIN"); if (id === "R6") { S.infoPage++; return render(); } return; }
+  if (S.page === "NOTE") { if (id === "L6") return go("MAIN"); if (id === "R6") { S.notePage++; return render(); } return; }
   if (S.page === "DATA") { if (id === "L6") return go("MAIN"); if (id === "R6") { S.dataPage = (S.dataPage || 0) + 1; return render(); } }
 }
 function key(k) {
