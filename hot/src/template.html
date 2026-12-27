@@ -342,7 +342,7 @@ function pageWx() {
   const rows = [];
   for (let i = 0; i < 5; i++) {
     const a = L[i], b = Rr[i];
-    rows.push([a ? esc(WX[a].lbl) : "", b ? esc(WX[b].lbl) : ""],
+    rows.push([a ? t(WX[a].lbl, a === "OTHER" ? "red" : "") : "", b ? esc(WX[b].lbl) : ""],
               [a ? t("<" + WX[a].cdu, (S.wx === a ? "green" : "cyan") + (WX[a].small ? " small" : "")) : "", b ? t(WX[b].cdu + ">", S.wx === b ? "green" : "cyan") : ""]);
   }
   rows.push(["", ""], [t("<RETURN", "white"), ""]);
