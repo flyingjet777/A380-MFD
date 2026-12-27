@@ -280,7 +280,7 @@ function compute() {
   if (wx === "SN") col = {VL:"VLSN", L:"LSN", M:"MSN"}[inten];
   else if (wx === "SNRA") {
     if (inten === "M") col = "MSN_RA";
-    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.info.push(`VL/LT SN+RA: USE -FZRA (N${nn("snra")})`, `LT RA OR DZ ONLY (N${nn("snra")})`); }
+    else { col = "LFZRA"; R.msgs.push(["warn",`Very light/Light snow + rain/drizzle → Light Freezing Rain HOT 사용 (Note ${nn("snra")}).`]); R.info.push(`${inten === "VL" ? "VERY LT" : "LT"} SN + LT RA/DZ:`, `FAA NOTE ${nn("snra")} SAYS USE -FZRA HOT`, "IF RA IS MOD: DO NOT USE", "MOD SN+RA HOT: MOD SNOW ONLY"); }
   } else col = wx;
   R.col = col;
   const rowsSrc = isIV() ? ivRows(adj) : TI[(S.fluid === "IAL" ? "al" : "comp") + (adj ? "Adj" : "")];
@@ -372,7 +372,7 @@ function infoLines() {
   const R = compute(), out = [];
   out.push(["SOURCE", isIV() ? "CONC/LOUT" : "FLUID"], [t("TABLE " + R.src.replace(/^T/,""), "green"), t(isIV() ? S.conc + " " + lout() + "C" : (S.fluid === "IAL" ? "TYPE I ALUM" : "TYPE I COMP"), "green")]);
   if (S.wx === "PL") out.push(["CONDITION", "OAT COLUMN"], [t(AT.rows[S.pl].codes[0], "green small"), t(R.atCol >= 0 ? AT_COLS[R.atCol] : "----", "green small")]);
-  else out.push(["OAT ROW", "COLUMN"], [t(shortRow(R.rowLbl), "green small"), t(R.col ? COL_CDU[R.col] : (S.wx === "FROST" ? (isI() ? "TYPE I" : "TYPE IV") : "----"), "green small")]);
+  else out.push(["OAT ROW", S.wx === "SNRA" ? "HOT COLUMN USED" : "COLUMN"], [t(shortRow(R.rowLbl), "green small"), t(R.col ? COL_CDU[R.col] : (S.wx === "FROST" ? (isI() ? "TYPE I" : "TYPE IV") : "----"), "green small")]);
   const notes = [...R.info];
   if (S.adj) notes.push("FLAP/SLAT DN: 76% HOT (APP A)");
   notes.push("HVY WX/WIND/JET BLAST", "MAY REDUCE BELOW MIN", "DEPARTURE PLANNING ONLY");
