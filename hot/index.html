@@ -69,7 +69,7 @@ body {
 /* 기기의 "동작 줄이기" 설정과 관계없이 한 줄로 슬라이딩 (Captain, 2026-11-27) */
 .cyan { color: var(--cyan); } .green { color: var(--green); } .amber { color: var(--amber); }
 .red { color: var(--red); } .dim { color: var(--dim); } .white { color: var(--label); }
-.small { font-size: .78em; }
+.small { font-size: .78em; } .tight { font-size: .92em; }
 .big { font-size: 1.22em; font-weight: 700; letter-spacing: .02em; }
 .boxes { display: inline-flex; gap: .08em; vertical-align: middle; }
 .boxes i { width: .52em; height: .82em; border: .1em solid var(--amber); display: inline-block; }
@@ -356,18 +356,18 @@ function pageWx() {
   rows.push(["", ""], [t("<RETURN", "white"), ""]);
   return { title: ln("ttl", "", "", "WX CONDITION"), rows };
 }
-const PL_SHORT = ["LT PL/GS","LT PL/GS+LT SN","LT PL/GS+LT FZDZ","LT PL/GS+LT DZ","LT PL/GS+LT FZRA","LT PL/GS+LT RA","LT PL/GS+FZRA+SN","LT PL/GS+RA+SN","MOD PL/GS","MOD PL/GS+MOD SN","MOD PL/GS+FZDZ","MOD PL/GS+DZ","MOD PL/GS+MOD RA"];
+const PL_SHORT = ["LT PL(GS)","LT PL(GS) MIXED LT SN","LT PL(GS) MIXED LT FZDZ","LT PL(GS) MIXED LT DZ","LT PL(GS) MIXED LT FZRA","LT PL(GS) MIXED LT RA","LT PL(GS) MIXED FZRA/SN","LT PL(GS) MIXED RA/SN","MOD PL(GS)","MOD PL(GS) MIXED MOD SN","MOD PL(GS) MIXED FZDZ","MOD PL(GS) MIXED DZ","MOD PL(GS) MIXED MOD RA"];
 // LT conditions on page 1, MOD conditions on page 2 (Captain, 2026-11-27)
 const PL_PAGES = [{L:[0,1,2,3,4], R:[5,6,7]}, {L:[8,9,10,11,12], R:[]}];
 function pagePl() {
   const pages = PL_PAGES.length, P = PL_PAGES[S.plPage], rows = [];
   for (let i = 0; i < 5; i++) {
     const a = P.L[i], b = P.R[i], A = a == null ? null : AT.rows[a], B = b == null ? null : AT.rows[b];
-    rows.push([A ? esc(PL_SHORT[a]) : "", B ? esc(PL_SHORT[b]) : ""],
+    rows.push([A ? t(PL_SHORT[a], "tight") : "", B ? t(PL_SHORT[b], "tight") : ""],
       [A ? t("<" + A.codes[0], S.wx === "PL" && S.pl === a ? "green" : "cyan") : "", B ? t(B.codes[0] + ">", S.wx === "PL" && S.pl === b ? "green" : "cyan") : ""]);
   }
   rows.push(["", ""], [t("<RETURN", "white"), t("MORE>", "white")]);
-  return { title: ln("ttl", "", t((S.plPage + 1) + "/" + pages, "white small"), "ICE PELLETS"), rows };
+  return { title: ln("ttl", "", t((S.plPage + 1) + "/" + pages, "white small"), "TYPE IV PG FLUIDS"), rows };
 }
 function infoLines() {
   const R = compute(), out = [];
