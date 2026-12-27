@@ -174,13 +174,13 @@ const WX = {
   FZDZ:   {cdu:"FZDZ",      lbl:"FZ DRIZZLE"},
   LFZRA:  {cdu:"-FZRA",     lbl:"LT FZ RAIN"},
   SNRA:   {cdu:"SNRA", lbl:"MOD SN MIXED WITH RA"},
-  RCSW:   {cdu:"RA CS WING",lbl:"RA COLD-SOAK"},
+  RCSW:   {cdu:"RA CS WING",lbl:"RA COLDSOAK WING"},
   OTHER:  {cdu:"OTHERS",    lbl:"+SN/PL/FZRA/+FZRA/GR/GS"},
   FROST:  {cdu:"FROST",     lbl:"ACTIVE FROST"},
   PL:     {cdu:"AT TYPE IV PG",lbl:"ICE PELLETS"},
 };
-// WX page follows the FAA document order: Table 1 active frost, then HOT table columns, then Table 56 ice pellets
-const WX_L = ["FROST","FZFG","SN_FZFG","SN","OTHER"], WX_R = ["FZDZ","LFZRA","SNRA","RCSW","PL"];
+// WX page order: Table 1 active frost, then HOT table columns, then Table 56 ice pellets. RCSW is at R1 (user-decided)
+const WX_L = ["FROST","FZFG","SN_FZFG","SN","OTHER"], WX_R = ["RCSW","FZDZ","LFZRA","SNRA","PL"];
 // LOUT, high speed aerodynamic test (Table 61). AD-49: 75/25 and 50/50 "Dilution Not Applicable"
 const LOUTS = {IV:{"100/0":-28, "75/25":-14.5, "50/50":-3.5}, AD49:{"100/0":-26}};
 const lout = () => (LOUTS[S.fluid] || {})[S.conc];
