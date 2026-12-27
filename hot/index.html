@@ -353,7 +353,7 @@ function pageWx() {
               [a ? t("<" + WX[a].cdu, (S.wx === a ? "green" : "cyan") + (WX[a].small ? " small" : "")) : "", b ? t(WX[b].cdu + ">", S.wx === b ? "green" : "cyan") : ""]);
   }
   rows.push(["", ""], [t("<RETURN", "white"), ""]);
-  return { title: ln("ttl", "", t("TABLE ORDER", "white small"), "WX CONDITION"), rows };
+  return { title: ln("ttl", "", "", "WX CONDITION"), rows };
 }
 const PL_SHORT = ["LT PL/GS","LT PL/GS+LT SN","LT PL/GS+LT FZDZ","LT PL/GS+LT DZ","LT PL/GS+LT FZRA","LT PL/GS+LT RA","LT PL/GS+FZRA+SN","LT PL/GS+RA+SN","MOD PL/GS","MOD PL/GS+MOD SN","MOD PL/GS+FZDZ","MOD PL/GS+DZ","MOD PL/GS+MOD RA"];
 // LT conditions on page 1, MOD conditions on page 2 (Captain, 2026-11-27)
