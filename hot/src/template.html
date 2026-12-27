@@ -62,7 +62,7 @@ body {
 /* 기기의 "동작 줄이기" 설정과 관계없이 한 줄로 슬라이딩 (Captain, 2026-11-27) */
 .cyan { color: var(--cyan); } .green { color: var(--green); } .amber { color: var(--amber); }
 .red { color: var(--red); } .dim { color: var(--dim); } .white { color: var(--label); }
-.small { font-size: .78em; } .tight { font-size: .92em; }
+.small { font-size: .78em; } .tight { font-size: .92em; } .lt { margin-right: -.12em; }
 .big { font-size: 1.22em; font-weight: 700; letter-spacing: .02em; }
 .boxes { display: inline-flex; gap: .08em; vertical-align: middle; }
 .boxes i { width: .52em; height: .82em; border: .1em solid var(--amber); display: inline-block; }
@@ -293,7 +293,9 @@ function compute() {
 
 // ---------- CDU helpers ----------
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const t = (s, cls = "") => `<span class="${cls}">${esc(s)}</span>`;
+// METAR light codes (-PL, -FZRA): pull the "-" against the letters, the mono font leaves a gap there
+const dash = h => h.replace(/(^|[ (]|&lt;)-(?=[A-Z]{2})/g, '$1<span class="lt">-</span>');
+const t = (s, cls = "") => `<span class="${cls}">${dash(esc(s))}</span>`;
 const boxes = n => `<span class="boxes">${"<i></i>".repeat(n)}</span>`;
 const ln = (cls, l = "", r = "", c = "") => `<div class="ln ${cls}"><span class="l">${l}</span><span class="c">${c}</span><span class="r">${r}</span></div>`;
 const fmtOat = v => (v > 0 ? "+" : "") + (Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1));
@@ -319,7 +321,7 @@ function pageMain() {
   } else if (R.hot) {
     hotDat = t(hotText(R.hot), "green big");
     // SNRA uses two different FAA columns depending on snow intensity: show which one
-    if (S.wx === "SNRA") hotLbl = R.col === "LFZRA" ? `HOT: ${COL_CDU.LFZRA} COLUMN (NOTES ${nn("snra")})` : `HOT: ${COL_CDU.MSN_RA} COLUMN`;
+    if (S.wx === "SNRA") hotLbl = R.col === "LFZRA" ? dash(`HOT: ${COL_CDU.LFZRA} COLUMN (NOTES ${nn("snra")})`) : `HOT: ${COL_CDU.MSN_RA} COLUMN`;
     if (S.start !== null) expDat = t(R.hot[1] ? `${addMin(S.start, toMin(R.hot[0]))}-${addMin(S.start, toMin(R.hot[1]))}` : addMin(S.start, toMin(R.hot[0])), "green");
   } else if (R.none && S.wx === "OTHER") { hotDat = '<span class="verdict nogo">NO HOT</span>'; expLbl = "SELECT"; expDat = t("<AT TYPE IV PG", "red"); }
   else if (R.none) { hotDat = '<span class="verdict nogo">NO HOT</span>'; hotLbl = esc(R.short); }
