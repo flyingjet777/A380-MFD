@@ -25,6 +25,16 @@
 
 ---
 
+## 🆕 2027-01-01 업데이트
+
+### FAA HOT — ABC-S Plus LOUT 근거 표시
+- DATA 1/3의 LOUT 줄에 `FAA T61`, `INFO 2026-61`을 표시하고, DATA 2/3에 근거를 정리
+- FAA HOT Guidelines Winter 2026-2027 Table 61 (high speed): 100/0 −28 °C, 75/25 −14.5 °C, 50/50 −3.5 °C
+- 대한항공 INFO 2026-61 (2026-12-31): LOUT −28 °C 인가, −24 °C로 제한하던 기술공지 2025-12R1 삭제. 농도는 적혀 있지 않음
+- HOT 수치와 계산은 그대로
+
+---
+
 ## 🆕 2026-12-24 업데이트
 
 ### FAA HOT — Dow UCAR FLIGHTGUARD AD-49 (Type IV) 추가

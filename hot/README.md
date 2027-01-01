@@ -17,7 +17,15 @@ FAA Holdover Time Guidelines Winter 2026-2027 (Original Issue Aug 11, 2026)를 �
 | 눈 강도(시정 기준, 주간/야간) | Table 57 |
 | LOUT | Table 61 (ABC-S Plus −28/−14.5/−3.5 °C, AD-49 100/0 −26 °C, high speed) |
 
-DATA 2/2에 Type I UCAR™ PG ADF(Table 58)의 LOUT을 참고로 적었습니다. Type I HOT는 유체와 관계없이 Table 2/3 generic 값입니다.
+### ABC-S Plus LOUT의 근거
+
+- **FAA Holdover Time Guidelines Winter 2026-2027 (Original Issue, August 11, 2026), Table 61 (high speed)**: 100/0 −28 °C, 75/25 −14.5 °C, 50/50 −3.5 °C. HOT는 Table 43, Adj-43입니다.
+- **대한항공 INFO 2026-61 (2026-12-31)**: LOUT −28 °C 인가. −24 °C로 제한하던 기술공지 2025-12R1은 삭제되었습니다.
+- INFO 2026-61에는 농도가 적혀 있지 않습니다. 농도별 값의 출처는 FAA Table 61입니다.
+
+앱에서는 DATA 1/3의 LOUT 줄과 DATA 2/3에 이 근거를 표시합니다.
+
+DATA 3/3에 Type I UCAR™ PG ADF(Table 58)의 LOUT을 참고로 적었습니다. Type I HOT는 유체와 관계없이 Table 2/3 generic 값입니다.
 
 아직 없는 것: statute mile 시정 입력, 그 밖의 유체 브랜드.
 

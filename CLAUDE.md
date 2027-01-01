@@ -11,7 +11,7 @@
 | 웹앱 | https://flyingjet777.github.io/A380-MFD/ (GitHub Pages, main / root) |
 | 브랜치 | **main 하나만 사용** (dev는 2026-11-27 삭제) |
 | 홈 화면 | 이름 "A380 MFD", 아이콘 `icon.svg` → PNG 3종 |
-| 캐시 버전 | `app.js?v=122`, `index.css?v=64`, service worker `a380-mfd-v70` (2026-12-24 feat/hot-ad49 기준, 배포마다 함께 올릴 것) |
+| 캐시 버전 | `app.js?v=123`, `index.css?v=64`, service worker `a380-mfd-v92` (2027-01-01 기준, 배포마다 함께 올릴 것) |
 
 ### 구조
 - 상단 버튼: ACTIVE · **X-WIND**(`#btn-xwind`) · **FAA HOT**(`#btn-hot`) · MEMO

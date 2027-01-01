@@ -455,10 +455,17 @@ function pageNote() {
 function pageData() {
   const pages = [[
     ["TYPE IV FLUID", "GLYCOL/TBL"], [t("KILFROST ABC-S PLUS", "green small"), t("PG T43", "green small")],
-    ["LOUT 100/75/50 (HI SPD)", ""], [t("-28 / -14.5 / -3.5 C", "green small"), ""],
+    ["LOUT 100/75/50 (HI SPD)", "FAA T61"], [t("-28 / -14.5 / -3.5 C", "green small"), t("INFO 2026-61", "green small")],
     ["TYPE IV FLUID", "GLYCOL/TBL"], [t("DOW UCAR AD-49", "green small"), t("PG T38", "green small")],
     ["LOUT 100/0 (HI SPD)", ""], [t("-26 C, 75/25 50/50 N/A", "green small"), ""],
     ["ALLOWANCE TIME T56 PG", ""], [t("BOTH VALIDATED (T53)", "green small"), ""],
+  ], [
+    // LOUT basis (Captain, 2027-01-01). The company notice names no concentration: per-concentration values are FAA Table 61
+    ["ABC-S PLUS LOUT SOURCE", "TABLE"], [t("FAA HOT 2026-27, 11AUG26", "green small"), t("T61", "green small")],
+    ["LOUT 100/75/50 (HI SPD)", ""], [t("-28 / -14.5 / -3.5 C", "green small"), ""],
+    ["KOREAN AIR", "DATE"], [t("INFO 2026-61", "green small"), t("31DEC26", "green small")],
+    ["LOUT -28C APPROVED", ""], [t("-24C LIMIT (2025-12R1) DELETED", "green small"), ""],
+    ["INFO 2026-61 GIVES NO CONCENTRATION", ""], [t("VALUES PER CONC: FAA T61", "green small"), ""],
   ], [
     ["FAA HOT GUIDELINES", "ISSUE"], [t("WINTER 2026-2027", "green small"), t("11AUG26", "green small")],
     ["TYPE I HOT", ""], [t("GENERIC T2 ALUM / T3 COMP", "green small"), ""],
